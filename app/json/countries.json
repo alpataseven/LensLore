@@ -1,0 +1,86 @@
+[
+    {
+        "id": "TR",
+        "name": "Türkiye"
+    },
+    {
+        "id": "IT",
+        "name": "İtalya"
+    },
+    {
+        "id": "FR",
+        "name": "Fransa"
+    },
+    {
+        "id": "ES",
+        "name": "İspanya"
+    },
+    {
+        "id": "DE",
+        "name": "Almanya"
+    },
+    {
+        "id": "NL",
+        "name": "Hollanda"
+    },
+    {
+        "id": "GR",
+        "name": "Yunanistan"
+    },
+    {
+        "id": "US",
+        "name": "Amerika Birleşik Devletleri"
+    },
+    {
+        "id": "UK",
+        "name": "Birleşik Krallık"
+    },
+    {
+        "id": "JP",
+        "name": "Japonya"
+    },
+    {
+        "id": "RS",
+        "name": "Sırbistan"
+    },
+    {
+        "id": "BA",
+        "name": "Bosna-Hersek"
+    },
+    {
+        "id": "ME",
+        "name": "Karadağ"
+    },
+    {
+        "id": "MK",
+        "name": "Kuzey Makedonya"
+    },
+    {
+        "id": "HR",
+        "name": "Hırvatistan"
+    },
+    {
+        "id": "EG",
+        "name": "Mısır"
+    },
+    {
+        "id": "AE",
+        "name": "Birleşik Arap Emirlikleri"
+    },
+    {
+        "id": "MA",
+        "name": "Fas"
+    },
+    {
+        "id": "CZ",
+        "name": "Çekya"
+    },
+    {
+        "id": "HU",
+        "name": "Macaristan"
+    },
+    {
+        "id": "TH",
+        "name": "Tayland"
+    }
+]

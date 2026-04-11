@@ -1,0 +1,318 @@
+[
+  {
+    "id": 1,
+    "country_id": "TR",
+    "name": "İstanbul"
+  },
+  {
+    "id": 2,
+    "country_id": "TR",
+    "name": "Antalya"
+  },
+  {
+    "id": 3,
+    "country_id": "TR",
+    "name": "İzmir"
+  },
+  {
+    "id": 4,
+    "country_id": "TR",
+    "name": "Muğla"
+  },
+  {
+    "id": 5,
+    "country_id": "TR",
+    "name": "Nevşehir (Kapadokya)"
+  },
+  {
+    "id": 6,
+    "country_id": "TR",
+    "name": "Ankara"
+  },
+  {
+    "id": 7,
+    "country_id": "TR",
+    "name": "Bursa"
+  },
+  {
+    "id": 8,
+    "country_id": "TR",
+    "name": "Samsun"
+  },
+  {
+    "id": 9,
+    "country_id": "TR",
+    "name": "Trabzon"
+  },
+  {
+    "id": 10,
+    "country_id": "TR",
+    "name": "Konya"
+  },
+  
+  {
+    "id": 11,
+    "country_id": "IT",
+    "name": "Roma"
+  },
+  {
+    "id": 12,
+    "country_id": "IT",
+    "name": "Venedik"
+  },
+  {
+    "id": 13,
+    "country_id": "IT",
+    "name": "Milano"
+  },
+  {
+    "id": 14,
+    "country_id": "IT",
+    "name": "Floransa"
+  },
+  {
+    "id": 15,
+    "country_id": "FR",
+    "name": "Paris"
+  },
+  {
+    "id": 16,
+    "country_id": "FR",
+    "name": "Nice"
+  },
+  {
+    "id": 17,
+    "country_id": "FR",
+    "name": "Lyon"
+  },
+  {
+    "id": 18,
+    "country_id": "ES",
+    "name": "Barselona"
+  },
+  {
+    "id": 19,
+    "country_id": "ES",
+    "name": "Madrid"
+  },
+  {
+    "id": 20,
+    "country_id": "ES",
+    "name": "Sevilla"
+  },
+  {
+    "id": 21,
+    "country_id": "DE",
+    "name": "Berlin"
+  },
+  {
+    "id": 22,
+    "country_id": "DE",
+    "name": "Münih"
+  },
+  {
+    "id": 23,
+    "country_id": "DE",
+    "name": "Hamburg"
+  },
+  {
+    "id": 24,
+    "country_id": "NL",
+    "name": "Amsterdam"
+  },
+  {
+    "id": 25,
+    "country_id": "NL",
+    "name": "Rotterdam"
+  },
+  {
+    "id": 26,
+    "country_id": "GR",
+    "name": "Atina"
+  },
+  {
+    "id": 27,
+    "country_id": "GR",
+    "name": "Selanik"
+  },
+  {
+    "id": 28,
+    "country_id": "GR",
+    "name": "Santorini"
+  },
+  {
+    "id": 29,
+    "country_id": "US",
+    "name": "New York"
+  },
+  {
+    "id": 30,
+    "country_id": "US",
+    "name": "Los Angeles"
+  },
+  {
+    "id": 31,
+    "country_id": "UK",
+    "name": "Londra"
+  },
+  {
+    "id": 32,
+    "country_id": "UK",
+    "name": "Edinburgh"
+  },
+  {
+    "id": 33,
+    "country_id": "JP",
+    "name": "Tokyo"
+  },
+  {
+    "id": 34,
+    "country_id": "JP",
+    "name": "Kyoto"
+  },
+  {
+    "id": 35,
+    "country_id": "RS",
+    "name": "Belgrad"
+  },
+  {
+    "id": 36,
+    "country_id": "RS",
+    "name": "Novi Sad"
+  },
+  {
+    "id": 37,
+    "country_id": "BA",
+    "name": "Saraybosna"
+  },
+  {
+    "id": 38,
+    "country_id": "BA",
+    "name": "Mostar"
+  },
+  {
+    "id": 39,
+    "country_id": "ME",
+    "name": "Kotor"
+  },
+  {
+    "id": 40,
+    "country_id": "ME",
+    "name": "Budva"
+  },
+  {
+    "id": 41,
+    "country_id": "ME",
+    "name": "Podgorica"
+  },
+  {
+    "id": 42,
+    "country_id": "MK",
+    "name": "Üsküp"
+  },
+  {
+    "id": 43,
+    "country_id": "MK",
+    "name": "Ohri"
+  },
+  {
+    "id": 44,
+    "country_id": "HR",
+    "name": "Dubrovnik"
+  },
+  {
+    "id": 45,
+    "country_id": "HR",
+    "name": "Zagreb"
+  },
+  {
+    "id": 46,
+    "country_id": "HR",
+    "name": "Split"
+  },
+  {
+    "id": 47,
+    "country_id": "EG",
+    "name": "Kahire"
+  },
+  {
+    "id": 48,
+    "country_id": "EG",
+    "name": "Şarm El-Şeyh"
+  },
+  {
+    "id": 49,
+    "country_id": "EG",
+    "name": "Hurgada"
+  },
+  {
+    "id": 50,
+    "country_id": "EG",
+    "name": "İskenderiye"
+  },
+  {
+    "id": 51,
+    "country_id": "AE",
+    "name": "Dubai"
+  },
+  {
+    "id": 52,
+    "country_id": "AE",
+    "name": "Abu Dabi"
+  },
+  {
+    "id": 53,
+    "country_id": "AE",
+    "name": "Şarika"
+  },
+  {
+    "id": 54,
+    "country_id": "MA",
+    "name": "Marakeş"
+  },
+  {
+    "id": 55,
+    "country_id": "MA",
+    "name": "Kazablanka"
+  },
+  {
+    "id": 56,
+    "country_id": "MA",
+    "name": "Şafşavan"
+  },
+  {
+    "id": 57,
+    "country_id": "CZ",
+    "name": "Prag"
+  },
+  {
+    "id": 58,
+    "country_id": "CZ",
+    "name": "Karlovy Vary"
+  },
+  {
+    "id": 59,
+    "country_id": "HU",
+    "name": "Budapeşte"
+  },
+  {
+    "id": 60,
+    "country_id": "HU",
+    "name": "Szentendre"
+  },
+  {
+    "id": 61,
+    "country_id": "TH",
+    "name": "Bangkok"
+  },
+  {
+    "id": 62,
+    "country_id": "TH",
+    "name": "Phuket"
+  },
+  {
+    "id": 63,
+    "country_id": "TH",
+    "name": "Pattaya"
+  }
+]
