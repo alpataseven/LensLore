@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import apiClient from '../apiClient'; // .js uzantısını TSX standardına uygun olarak kaldırdık
 import { ArrowRight, ChevronLeft, Lock, Mail, User } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
@@ -15,11 +14,10 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
-import { auth, db } from '../firebaseConfig'; // Config dosyanın doğru olduğundan emin ol
 
 export default function RegisterScreen() {
   const router = useRouter();
-  
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,49 +27,34 @@ export default function RegisterScreen() {
     if (!name || !email || !password) {
       return Alert.alert("Eksik Bilgi", "Lütfen tüm alanları doldurun.");
     }
-    
+
     setLoading(true);
     try {
-      // 1. Kullanıcıyı oluştur (Auth)
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-
-      // 2. Kullanıcının ismini güncelle (Auth Profiline yaz)
-      await updateProfile(user, {
-        displayName: name,
-        photoURL: "https://ui-avatars.com/api/?name=" + name + "&background=random" // Varsayılan avatar
-      });
-
-      // 3. Kullanıcıyı Firestore veritabanına da kaydet (İleride profil sayfası için lazım olacak)
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
-        name: name,
+      const response = await apiClient.post('/Auth/register', {
+        username: name,
         email: email,
-        createdAt: serverTimestamp(),
-        bio: "Henüz bir biyografi eklenmedi.",
-        role: "explorer"
+        password: password
       });
 
-      Alert.alert("Tebrikler! 🎉", "Hesabın başarıyla oluşturuldu.");
-      
-      // Kayıt başarılı, Ana Sayfaya yönlendir
-      router.replace('/(tabs)'); 
+      // API'den gelen başarılı mesajını göster ve Login ekranına geri dön
+      Alert.alert("Başarılı!", response.data.message || "Kayıt işlemi başarıyla tamamlandı.");
+      router.back(); 
 
-    } catch (error: any) {
+    } catch (error: any) { // TSX tip tanımlamasını koruduk
       console.log("Kayıt Hatası:", error);
-      let msg = "Kayıt oluşturulamadı.";
-      if (error.code === 'auth/email-already-in-use') msg = "Bu e-posta adresi zaten kullanılıyor.";
-      if (error.code === 'auth/weak-password') msg = "Şifre en az 6 karakter olmalı.";
-      if (error.code === 'auth/invalid-email') msg = "Geçersiz e-posta formatı.";
-      Alert.alert("Hata", msg);
+      if (error.response && error.response.data && error.response.data.message) {
+        Alert.alert("Hata", error.response.data.message);
+      } else {
+        Alert.alert("Hata", "Sunucuya ulaşılamadı. Lütfen daha sonra tekrar deneyin.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
       <StatusBar barStyle="light-content" />
@@ -83,31 +66,32 @@ export default function RegisterScreen() {
 
       {/* 1. Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Aramıza Katıl 🚀</Text>
+        <Text style={styles.title}>Aramıza Katıl </Text>
         <Text style={styles.subtitle}>Saniyeler içinde hesabını oluştur.</Text>
       </View>
 
       {/* 2. Form Alanı */}
       <View style={styles.form}>
-        
-        {/* İsim Soyisim */}
+
+        {/* Kullanıcı Adı */}
         <View style={styles.inputContainer}>
           <User size={20} color="#64748b" style={styles.icon} />
-          <TextInput 
-            placeholder="Adın Soyadın" 
-            placeholderTextColor="#64748b" 
+          <TextInput
+            placeholder="Kullanıcı Adı"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
             value={name}
             onChangeText={setName}
+            autoCapitalize="none"
           />
         </View>
 
         {/* Email */}
         <View style={styles.inputContainer}>
-          <Mail size={20} color="#64748b" style={styles.icon} />
-          <TextInput 
-            placeholder="E-posta Adresi" 
-            placeholderTextColor="#64748b" 
+          <Mail size={20} color="#94a3b8" style={styles.icon} />
+          <TextInput
+            placeholder="E-posta Adresi"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
             value={email}
             onChangeText={setEmail}
@@ -118,10 +102,10 @@ export default function RegisterScreen() {
 
         {/* Şifre */}
         <View style={styles.inputContainer}>
-          <Lock size={20} color="#64748b" style={styles.icon} />
-          <TextInput 
-            placeholder="Şifre (En az 6 karakter)" 
-            placeholderTextColor="#64748b" 
+          <Lock size={20} color="#94a3b8" style={styles.icon} />
+          <TextInput
+            placeholder="Şifre"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
             value={password}
             onChangeText={setPassword}
@@ -130,8 +114,8 @@ export default function RegisterScreen() {
         </View>
 
         {/* Kayıt Ol Butonu */}
-        <TouchableOpacity 
-          style={styles.registerButton} 
+        <TouchableOpacity
+          style={styles.registerButton}
           onPress={handleRegister}
           disabled={loading}
         >
@@ -139,8 +123,8 @@ export default function RegisterScreen() {
             <ActivityIndicator color="white" />
           ) : (
             <>
-                <Text style={styles.buttonText}>Hesap Oluştur</Text>
-                <ArrowRight size={20} color="white" style={{marginLeft: 10}} />
+              <Text style={styles.buttonText}>Hesap Oluştur</Text>
+              <ArrowRight size={20} color="white" style={{ marginLeft: 10 }} />
             </>
           )}
         </TouchableOpacity>
@@ -161,7 +145,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#0D0906',
     justifyContent: 'center',
     padding: 24,
   },
@@ -191,13 +175,13 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1e293b',
-    borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    backgroundColor: '#2A1B14',
+    borderRadius: 12,
+    paddingHorizontal: 15,
     height: 60,
-    marginBottom: 16,
+    marginBottom: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   icon: {
     marginRight: 12,
@@ -210,18 +194,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_400Regular',
   },
   registerButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#F06418',
     height: 60,
-    borderRadius: 16,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 10,
-    shadowColor: "#3b82f6",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
   },
   buttonText: {
     color: 'white',
@@ -239,8 +218,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_400Regular',
   },
   loginText: {
-    color: '#3b82f6',
-    fontSize: 15,
+    color: '#F06418',
+    fontSize: 14,
+    fontWeight: 'bold',
     fontFamily: 'Outfit_700Bold',
   },
 });

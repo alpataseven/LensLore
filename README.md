@@ -1,50 +1,82 @@
-# Welcome to your Expo app 👋
+# LensLore 📸
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+LensLore, fotoğrafçılar ve gezginler için tasarlanmış, yapay zeka destekli bir rota keşfi ve paylaşım uygulamasıdır. "Keşfet, Planla, Paylaş" felsefesiyle, en estetik fotoğraf noktalarını bulmanıza ve kendi hikayenizi yaratmanıza yardımcı olur.
 
-## Get started
+![LensLore Banner](https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=1200&auto=format&fit=crop)
 
-1. Install dependencies
+## 🚀 Öne Çıkan Özellikler
 
-   ```bash
-   npm install
-   ```
+### 🤖 AI Destekli Rota Oluşturma
+Google Gemini AI entegrasyonu sayesinde, sadece hayalinizdeki rotayı yazarak (örn: "Kyoto'da huzurlu bir sabah rotası") saniyeler içinde durakları, süreleri ve ipuçları belirlenmiş kişiselleştirilmiş rota planları oluşturun.
 
-2. Start the app
+### 🗺️ Interaktif Keşif Haritası
+Fotoğrafçıların en sevdiği noktaları harita üzerinde görün, bu noktalara nasıl gidileceğini bulun ve çevredeki diğer popüler kareleri keşfedin.
 
-   ```bash
-   npx expo start
-   ```
+### 📸 Fotoğrafçı Köşesi (Technic Corner)
+Her paylaşımda kullanılan;
+- **Cihaz Modeli**
+- **Lens / Odak Uzunluğu**
+- **Diyafram (f/)**, **ISO**, **Perde Hızı**
+gibi detaylı teknik verileri görün ve profesyonel "Pro İpucu" alanından çekim sırlarını öğrenin.
 
-In the output, you'll find options to open the app in a
+### 📅 Gelişmiş Gezi Planlayıcı
+- **Hava Durumu Entegrasyonu:** OpenWeather API ile seçtiğiniz tarih için gerçek zamanlı hava durumu tahmini.
+- **Check-in Sistemi:** Gezinizi tamamladığınızda tek tuşla durumunuzu güncelleyin ve profilinizde "Tamamlanan Geziler" alanında sergileyin.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### 💎 Premium Dark Tasarım
+Uygulamanın tamamında hakim olan "Warm Premium" koyu tema (#0D0906 ve #F06418), kullanıcıya üst düzey ve profesyonel bir deneyim sunar.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## 🛠️ Teknoloji Yığını
 
-When you're ready, run:
+- **Frontend:** React Native & Expo (Expo Router)
+- **Backend:** Firebase (Firestore, Authentication, Storage)
+- **Yapay Zeka:** Google Gemini AI (Generative AI SDK)
+- **Stil & İkon:** Vanilla CSS & Lucide React Native
+- **Harita & Konum:** React Native Maps & Expo Location
+- **Build Sistemi:** EAS (Expo Application Services)
 
+---
+
+## 🏗️ Kurulum ve Çalıştırma
+
+### 1. Depoyu Klonlayın
 ```bash
-npm run reset-project
+git clone https://github.com/kullanici/lenslore.git
+cd lenslore
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### 2. Bağımlılıkları Yükleyin
+```bash
+npm install
+```
 
-## Learn more
+### 3. Firebase ve AI Yapılandırması
+`firebaseConfig.js` dosyasını oluşturun veya mevcut dosyayı kendi Firebase bilgilerinizle güncelleyin. Google Gemini API anahtarınızı `utils/gemini.js` içine ekleyin.
 
-To learn more about developing your project with Expo, look at the following resources:
+### 4. Uygulamayı Başlatın
+```bash
+# Geliştirme sunucusunu başlatın
+npx expo start
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+# Android için APK Build (EAS üzerinden)
+eas build -p android --profile preview
+```
 
-## Join the community
+---
 
-Join our community of developers creating universal apps.
+## 📈 Proje Durumu
+- [x] Kullanıcı Kayıt & Giriş Sistemi
+- [x] Ana Sayfa Kategoriler & Keşif
+- [x] AI Rota Üretici (Gemini)
+- [x] Harita Modülü
+- [x] Gezi Planlayıcı & Hava Durumu
+- [x] Premium Tasarım Birliği
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+
+## 🤝 Katkıda Bulunma
+Projeye katkıda bulunmak isterseniz lütfen bir "Pull Request" açın veya geri bildirimlerinizi iletin.
+
+**LensLore** - Fotoğrafçılığın Geleceğini Keşfet.

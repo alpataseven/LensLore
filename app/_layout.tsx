@@ -1,9 +1,8 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { onAuthStateChanged, User } from 'firebase/auth';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { auth } from '../firebaseConfig';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // 👇 1. FONT IMPORTLARI
 import { Outfit_400Regular, Outfit_600SemiBold, Outfit_700Bold, useFonts } from '@expo-google-fonts/outfit';
@@ -12,8 +11,8 @@ import { Outfit_400Regular, Outfit_600SemiBold, Outfit_700Bold, useFonts } from 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [user, setUser] = useState<User | null>(null);
-  const [initializing, setInitializing] = useState(true);
+  // JWT token'ın var olup olmadığını tutan state
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const router = useRouter();
   const segments = useSegments();
 
@@ -24,37 +23,46 @@ export default function RootLayout() {
     Outfit_700Bold,
   });
 
-  // Kullanıcı durumunu dinle
+  // 👇 3. FİREBASE YERİNE ASYNCSTORAGE (TOKEN) KONTROLÜ
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (initializing) setInitializing(false);
-    });
-    return unsubscribe;
+    const checkAuthStatus = async () => {
+      try {
+        const token = await AsyncStorage.getItem('authToken');
+        // Eğer token varsa true, yoksa false yap
+        setIsAuthenticated(!!token); 
+      } catch (error) {
+        console.log("Token kontrol hatası:", error);
+        setIsAuthenticated(false);
+      }
+    };
+    
+    checkAuthStatus();
   }, []);
 
-  // Yönlendirme ve Splash Screen Gizleme
+  // 👇 4. YÖNLENDİRME (GUARD) MANTIĞI
   useEffect(() => {
-    if (initializing || !fontsLoaded) return; // Fontlar yüklenmeden işlem yapma
+    // Hem fontların yüklenmesini hem de token kontrolünün bitmesini bekle
+    if (isAuthenticated === null || !fontsLoaded) return; 
 
-    // Yükleme bittiyse Splash ekranını kaldır
     SplashScreen.hideAsync();
 
-    const inTabsGroup = segments[0] === '(tabs)';
     const inAuthGroup = segments[0] === 'login' || segments[0] === 'register';
     
-    if (!user && !inAuthGroup) {
+    // Uygulama açılışında token yoksa ve Auth sayfalarında değilse Login'e at
+    if (!isAuthenticated && !inAuthGroup) {
       router.replace('/login');
-    } else if (user && inAuthGroup) {
+    } 
+    // Uygulama açılışında token varsa ve Login'deyse içeri (Ana Sayfaya) al
+    else if (isAuthenticated && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [user, initializing, segments, fontsLoaded]); // fontsLoaded'ı da buraya ekledik
+  }, [isAuthenticated, fontsLoaded]); // 🔥 KRİTİK: 'segments' bağımlılığını sildik!
 
-  // Bekleme Ekranı (Hem Auth hem Font bekleniyor)
-  if (initializing || !fontsLoaded) {
+  // Bekleme Ekranı (Temaya uygun hale getirildi)
+  if (isAuthenticated === null || !fontsLoaded) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' }}>
-        <ActivityIndicator size="large" color="#3b82f6" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0D0906' }}>
+        <ActivityIndicator size="large" color="#F06418" />
       </View>
     );
   }

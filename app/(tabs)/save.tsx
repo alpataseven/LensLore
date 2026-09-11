@@ -1,11 +1,10 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowLeft, Clock, Heart, MapPin, MoreVertical, Plus, Route, Search, Sparkles } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-// 🔥 Firebase eklendi
-import { collection, onSnapshot } from 'firebase/firestore';
-import { auth, db } from '../../firebaseConfig';
+import apiClient from '../../apiClient';
+import { getCurrentUserId } from '../../utils/auth';
 
 export default function SaveScreen() {
     const router = useRouter();
@@ -18,41 +17,47 @@ export default function SaveScreen() {
 
     const TABS = ['Tümü', 'Planlananlar', 'Tamamlananlar'];
 
-    // 🔥 GERÇEK VERİ ÇEKME: Kullanıcının Bookmark'larını Dinle
-    useEffect(() => {
-        if (!auth?.currentUser) {
+    // GERÇEK VERİ ÇEKME: Kullanıcının kaydettiği gönderileri LensLore.API'den çeker
+    const fetchSavedTrips = useCallback(async () => {
+        const userId = await getCurrentUserId();
+        if (!userId) {
+            setTrips([]);
             setLoading(false);
             return;
         }
 
-        const unsubscribe = onSnapshot(collection(db, "users", auth.currentUser.uid, "bookmarks"), (snapshot) => {
-            const loadedTrips = snapshot.docs.map(doc => {
-                const data = doc.data();
-                // Veritabanındaki Post verisini Gezilerim kartlarına uyumlu hale getiriyoruz
-                return {
-                    id: doc.id,
-                    title: data.title || 'İsimsiz Rota',
-                    location: data.city || 'Bilinmiyor',
-                    image: data.imageUrl || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e', // Varsayılan resim
-                    tag: data.tag || 'PLANLANAN', // Ana sayfadan PLANLANAN olarak geliyor
-                    tagColor: data.tag === 'TAMAMLANDI' ? '#10b981' : '#71717a',
-                    tagIcon: data.tag === 'AI ROUTE',
-                    duration: 'Planlanmadı', // Opsiyonel detaylar
-                    distance: 'Bilinmiyor',
-                    stops: '1 Durak',
-                    isLiked: false,
-                    actionText: data.tag === 'TAMAMLANDI' ? 'Ayak İzlerini Gör' : 'Planı Görüntüle',
-                    actionType: 'secondary',
-                    hasAddButton: data.tag === 'TAMAMLANDI',
-                    originalPost: data // Detaya giderken lazım olur diye orijinali saklıyoruz
-                };
-            });
+        try {
+            const response = await apiClient.get('/savedposts');
+            const loadedTrips = response.data.map((data: any) => ({
+                id: data.postId,
+                title: data.title || 'İsimsiz Rota',
+                location: data.city || 'Bilinmiyor',
+                image: data.imageUrl || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e', // Varsayılan resim
+                tag: data.tag || 'PLANLANAN',
+                tagColor: data.tag === 'TAMAMLANDI' ? '#10b981' : '#71717a',
+                tagIcon: data.tag === 'AI ROUTE',
+                duration: 'Planlanmadı', // Opsiyonel detaylar
+                distance: 'Bilinmiyor',
+                stops: '1 Durak',
+                isLiked: false,
+                actionText: data.tag === 'TAMAMLANDI' ? 'Ayak İzlerini Gör' : 'Planı Görüntüle',
+                actionType: 'secondary',
+                hasAddButton: data.tag === 'TAMAMLANDI',
+                originalPost: data // Detaya giderken lazım olur diye orijinali saklıyoruz
+            }));
             setTrips(loadedTrips);
+        } catch (error) {
+            console.log("Kayıtlı geziler alınamadı:", error);
+        } finally {
             setLoading(false);
-        });
-
-        return () => unsubscribe();
+        }
     }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchSavedTrips();
+        }, [fetchSavedTrips])
+    );
 
     // FİLTRELEME & ARAMA MANTIĞI
     const filteredTrips = trips.filter(trip => {
@@ -70,8 +75,8 @@ export default function SaveScreen() {
     // AKSİYON BUTONU YÖNLENDİRMESİ
     const handleActionClick = (trip: any) => {
         if (trip.tag === 'PLANLANAN' || trip.tag === 'AI ROUTE') {
-            // Planlanan mekana tıklayınca Detay sayfasına yolla
-            router.push({ pathname: "/post-detail", params: { ...trip.originalPost } });
+            // Planlanan mekana tıklayınca özel Plan Detay sayfasına yolla
+            router.push({ pathname: "/plan-detail", params: { ...trip.originalPost, id: trip.id } });
         } else if (trip.tag === 'TAMAMLANDI') {
             // Tamamlanan mekana tıklayınca Profil (Ayak İzlerim) sekmesine yolla
             router.push('/(tabs)/profile');
@@ -101,8 +106,8 @@ export default function SaveScreen() {
             </View>
 
             <View style={styles.searchContainer}>
-                <Search size={22} color="#c2612b" />
-                <TextInput placeholder='Rotalarda ara...' placeholderTextColor="#c2612b" style={styles.searchInput} value={searchText} onChangeText={setSearchText} />
+                <Search size={22} color="#94A3B8" />
+                <TextInput placeholder='Rotalarda ara...' placeholderTextColor="#94A3B8" style={styles.searchInput} value={searchText} onChangeText={setSearchText} />
             </View>
 
             <View style={styles.tabsContainer}>
@@ -171,7 +176,7 @@ export default function SaveScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1A110A',
+        backgroundColor: '#0D0906',
     },
     header: {
         flexDirection: 'row',
@@ -180,7 +185,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: Platform.OS === 'ios' ? 60 : 40,
         paddingBottom: 20,
-        backgroundColor: '#1A110A',
+        backgroundColor: '#0D0906',
         borderBottomWidth: 1,
         borderColor: '#2A1B14',
     },
@@ -209,7 +214,7 @@ const styles = StyleSheet.create({
     },
     searchInput: {
         flex: 1,
-        color: '#c2612b',
+        color: 'white',
         fontFamily: 'Outfit_400Regular',
         fontSize: 16,
         marginLeft: 10,

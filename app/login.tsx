@@ -1,6 +1,6 @@
-import { auth } from "@/firebaseConfig";
 import { useRouter } from 'expo-router';
-import { signInWithEmailAndPassword } from "firebase/auth";
+import apiClient from '../apiClient.js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ArrowRight, Camera, Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
 import { useState } from "react";
 import {
@@ -17,36 +17,47 @@ import {
 } from 'react-native';
 
 export default function LoginScreen() {
-    const router = useRouter();
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-    const handleLogin = async () => {
-        if(!email || !password) return Alert.alert("Error", "Please enter both email and password.");
-        setLoading(true);
+  const handleLogin = async () => {
+    // Form kontrolü
+    if (!email || !password) return Alert.alert("Hata", "Lütfen tüm alanları doldurun.");
+    
+    setLoading(true);
 
-        try {
-            await signInWithEmailAndPassword(auth, email, password);
-            router.replace("/(tabs)");
-        } catch (error: any) {
-            console.log("Login error:", error);
-            let message = "An unexpected error occurred. Please try again.";
-            if (error.code === 'auth/invalid-email') {
-                message = "The email address is badly formatted.";
-            } else if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-                message = "Invalid email or password.";
-            }
-            Alert.alert("Error", message);
-        } finally {
-            setLoading(false);
-        }
+    try {
+      const response = await apiClient.post('/Auth/login', {
+        UsernameOrEmail: email,
+        password: password
+      });
+
+      const token = response.data.token;
+      await AsyncStorage.setItem('authToken', token);
+      
+      console.log("Giriş Başarılı!");
+      
+      router.replace('/(tabs)'); 
+
+    } catch (error: any) {
+      console.log("Login error:", error);
+      
+      if (error.response && error.response.data && error.response.data.message) {
+        Alert.alert("Giriş Başarısız", error.response.data.message);
+      } else {
+        Alert.alert("Hata", "Sunucuya ulaşılamadı. Lütfen daha sonra tekrar deneyin.");
+      }
+    } finally {
+      setLoading(false);
     }
+  }
 
-    return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
       <StatusBar barStyle="light-content" />
@@ -54,7 +65,7 @@ export default function LoginScreen() {
       {/* 1. Header & Logo */}
       <View style={styles.header}>
         <View style={styles.logoContainer}>
-            <Camera size={40} color="#3b82f6" />
+          <Camera size={40} color="#F06418" />
         </View>
         <Text style={styles.title}>Tekrar Hoşgeldin!</Text>
         <Text style={styles.subtitle}>LensLore ile keşfetmeye devam et.</Text>
@@ -62,27 +73,27 @@ export default function LoginScreen() {
 
       {/* 2. Form Alanı */}
       <View style={styles.form}>
-        
-        {/* Email Input */}
+
+        {/* Email/Username Input */}
         <View style={styles.inputContainer}>
           <Mail size={20} color="#64748b" style={styles.icon} />
-          <TextInput 
-            placeholder="E-posta Adresi" 
-            placeholderTextColor="#64748b" 
+          <TextInput
+            placeholder="E-posta veya Kullanıcı Adı" // UX açısından burayı da güncelledim
+            placeholderTextColor="#94A3B8"
             style={styles.input}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
-            keyboardType="email-address"
+            // keyboardType="email-address" // Kullanıcı adı da girilebileceği için bunu kaldırmak daha iyi olabilir
           />
         </View>
 
         {/* Password Input */}
         <View style={styles.inputContainer}>
           <Lock size={20} color="#64748b" style={styles.icon} />
-          <TextInput 
-            placeholder="Şifre" 
-            placeholderTextColor="#64748b" 
+          <TextInput
+            placeholder="Şifre"
+            placeholderTextColor="#94A3B8"
             style={styles.input}
             value={password}
             onChangeText={setPassword}
@@ -94,8 +105,8 @@ export default function LoginScreen() {
         </View>
 
         {/* Giriş Butonu */}
-        <TouchableOpacity 
-          style={styles.loginButton} 
+        <TouchableOpacity
+          style={styles.loginButton}
           onPress={handleLogin}
           disabled={loading}
         >
@@ -103,8 +114,8 @@ export default function LoginScreen() {
             <ActivityIndicator color="white" />
           ) : (
             <>
-                <Text style={styles.loginButtonText}>Giriş Yap</Text>
-                <ArrowRight size={20} color="white" style={{marginLeft: 10}} />
+              <Text style={styles.loginButtonText}>Giriş Yap</Text>
+              <ArrowRight size={20} color="white" style={{ marginLeft: 10 }} />
             </>
           )}
         </TouchableOpacity>
@@ -125,7 +136,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#0D0906',
     justifyContent: 'center',
     padding: 20,
   },
@@ -136,24 +147,23 @@ const styles = StyleSheet.create({
   logoContainer: {
     width: 80,
     height: 80,
-    backgroundColor: '#1e293b',
+    backgroundColor: '#1E140C',
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   title: {
     fontSize: 28,
-    // fontWeight: 'bold', // 👈 Bunu sil veya yorum satırı yap (Fontun kendi ağırlığını kullanacağız)
-    fontFamily: 'Outfit_700Bold', // 🔥 YENİ FONT
+    fontFamily: 'Outfit_700Bold', 
     color: 'white',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    fontFamily: 'Outfit_400Regular', // 🔥 YENİ FONT
+    fontFamily: 'Outfit_400Regular', 
     color: '#94a3b8',
   },
   input: {
@@ -161,12 +171,12 @@ const styles = StyleSheet.create({
     color: 'white',
     height: '100%',
     fontSize: 16,
-    fontFamily: 'Outfit_400Regular', // 🔥 YENİ FONT
+    fontFamily: 'Outfit_400Regular', 
   },
   loginButtonText: {
     color: 'white',
     fontSize: 18,
-    fontFamily: 'Outfit_600SemiBold', // 🔥 YENİ FONT
+    fontFamily: 'Outfit_600SemiBold', 
   },
   form: {
     width: '100%',
@@ -174,19 +184,19 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1e293b',
+    backgroundColor: '#2A1B14',
     borderRadius: 12,
     paddingHorizontal: 15,
     height: 60,
     marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   icon: {
     marginRight: 12,
   },
   loginButton: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#F06418',
     height: 60,
     borderRadius: 12,
     flexDirection: 'row',
@@ -205,7 +215,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_400Regular',
   },
   signupText: {
-    color: '#3b82f6',
+    color: '#F06418',
     fontSize: 14,
     fontWeight: 'bold',
     fontFamily: 'Outfit_700Bold',
