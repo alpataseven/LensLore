@@ -9,7 +9,7 @@ import {
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import apiClient from '../apiClient';
+import apiClient, { getImageUrl } from '../apiClient';
 import { getCurrentUserId } from '../utils/auth';
 
 export default function PlanDetailScreen() {
@@ -23,7 +23,7 @@ export default function PlanDetailScreen() {
   const planId = cleanParam(id) || '';
   const planTitle = cleanParam(title) || 'İsimsiz Rota';
   const planCity = cleanParam(city) || 'Bilinmiyor';
-  const planImage = cleanParam(imageUrl) || 'https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=800&auto=format&fit=crop';
+  const planImage = getImageUrl(cleanParam(imageUrl)) || 'https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=800&auto=format&fit=crop';
   const initialTag = cleanParam(tag) || 'PLANLANAN';
 
   // State

@@ -1,4 +1,4 @@
-import apiClient from '@/apiClient';
+import apiClient, { getImageUrl } from '@/apiClient';
 import { getCurrentUserId } from '@/utils/auth';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Aperture, ArrowLeft, Bookmark, Camera, Clock, Focus, Gauge, Heart, MapPin, Pencil, Sun, Tag, Timer, Trash2, Zap } from 'lucide-react-native';
@@ -159,7 +159,7 @@ export default function PostDetailScreen() {
       {/* 1. Kapak Fotoğrafı */}
       <View style={styles.imageContainer}>
         <Image
-          source={{ uri: (imageUrl as string) || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop' }}
+          source={{ uri: getImageUrl(imageUrl as string) || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=800&auto=format&fit=crop' }}
           style={styles.image}
           resizeMode="cover"
         />
@@ -294,7 +294,7 @@ export default function PostDetailScreen() {
                   key={shot.id}
                   onPress={() => router.push({ pathname: "/post-detail", params: { id: shot.id } })}
                 >
-                  <Image source={{ uri: shot.imageUrl }} style={styles.communityImage} />
+                  <Image source={{ uri: getImageUrl(shot.imageUrl) }} style={styles.communityImage} />
                 </TouchableOpacity>
               ))}
               <View style={{ width: 30 }} />

@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Bookmark, Clock, Heart, MapPin, Mountain, Search, Sparkles, User } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import apiClient from '../../apiClient';
+import apiClient, { getImageUrl } from '../../apiClient';
 import { getCurrentUserId } from '../../utils/auth';
 import { generateTravelPlan } from '../../utils/gemini';
 
@@ -278,7 +278,7 @@ export default function HomeScreen() {
                 params: { id: item.id }
               })}
             >
-              <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+              <Image source={{ uri: getImageUrl(item.imageUrl) }} style={styles.cardImage} />
 
               <View style={styles.locationBadge}>
                 <MapPin size={12} color="#fff" />
@@ -340,7 +340,7 @@ export default function HomeScreen() {
                           params: { id: item.id }
                         })}
                       >
-                        <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+                        <Image source={{ uri: getImageUrl(item.imageUrl) }} style={styles.cardImage} />
 
                         <View style={styles.smallLocationBadge}>
                           <MapPin size={10} color="#fff" />
