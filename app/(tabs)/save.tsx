@@ -3,7 +3,7 @@ import { ArrowLeft, Clock, Heart, MapPin, MoreVertical, Plus, Route, Search, Spa
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import apiClient from '../../apiClient';
+import apiClient, { getImageUrl } from '../../apiClient';
 import { getCurrentUserId } from '../../utils/auth';
 
 export default function SaveScreen() {
@@ -32,7 +32,7 @@ export default function SaveScreen() {
                 id: data.postId,
                 title: data.title || 'İsimsiz Rota',
                 location: data.city || 'Bilinmiyor',
-                image: data.imageUrl || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e', // Varsayılan resim
+                image: getImageUrl(data.imageUrl) || 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e', // Varsayılan resim
                 tag: data.tag || 'PLANLANAN',
                 tagColor: data.tag === 'TAMAMLANDI' ? '#10b981' : '#71717a',
                 tagIcon: data.tag === 'AI ROUTE',

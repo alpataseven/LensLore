@@ -1,8 +1,8 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Camera, ChevronLeft, Crown, Heart, Leaf, Lock, MapPin, MessageSquare, MoreVertical, Stars, Timer } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import apiClient from '../../apiClient';
+import { ActivityIndicator, Alert, FlatList, Image, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import apiClient, { getImageUrl } from '../../apiClient';
 import { getCurrentUserId } from '../../utils/auth';
 
 export default function ProfileScreen() {
@@ -12,6 +12,7 @@ export default function ProfileScreen() {
   const [completedTrips, setCompletedTrips] = useState<any[]>([]);
   const [userData, setUserData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [followLoading, setFollowLoading] = useState(false);
 
   const params = useLocalSearchParams();
   const routeUserId = params?.userId as string | undefined;
@@ -63,8 +64,28 @@ export default function ProfileScreen() {
     }, [routeUserId])
   );
 
-  // Takipçi/takip edilen sistemi henüz backend'e taşınmadı (bkz. KodAmaclari.txt) — şimdilik 0 gösterilir
-  const mutualFriendsCount = 0;
+  const handleToggleFollow = async () => {
+    if (!currentUserId) {
+      Alert.alert("Giriş Gerekli", "Bir kullanıcıyı takip etmek için giriş yapmalısınız.");
+      return;
+    }
+    if (!targetUserId || followLoading) return;
+
+    setFollowLoading(true);
+    try {
+      const response = await apiClient.post(`/users/${targetUserId}/follow`);
+      setUserData((prev: any) => ({
+        ...prev,
+        isFollowedByCurrentUser: response.data.following,
+        followerCount: response.data.followerCount,
+      }));
+    } catch (error) {
+      console.log("Takip işlemi başarısız:", error);
+      Alert.alert("Hata", "Takip işlemi gerçekleştirilemedi. Lütfen tekrar deneyin.");
+    } finally {
+      setFollowLoading(false);
+    }
+  };
 
   const photosCount = posts.length;
 
@@ -80,7 +101,7 @@ export default function ProfileScreen() {
   const renderPostCard = ({ item }: { item: any }) => (
     <TouchableOpacity style={styles.postCard} onPress={() => router.push({ pathname: '/post-detail', params: { ...item } })}>
       <View style={styles.postImageContainer}>
-        <Image source={{ uri: item.imageUrl }} style={styles.postImage} />
+        <Image source={{ uri: getImageUrl(item.imageUrl) }} style={styles.postImage} />
       </View>
       <View style={styles.postContentBox}>
         <Text style={styles.postTitle} numberOfLines={1}>{item.title}</Text>
@@ -100,7 +121,7 @@ export default function ProfileScreen() {
   const renderTripCard = ({ item }: { item: any }) => (
     <TouchableOpacity style={styles.postCard} onPress={() => router.push({ pathname: '/post-detail', params: { id: item.postId } })}>
       <View style={styles.postImageContainer}>
-        <Image source={{ uri: item.imageUrl }} style={styles.postImage} />
+        <Image source={{ uri: getImageUrl(item.imageUrl) }} style={styles.postImage} />
         <View style={[styles.aiRouteBadge, { backgroundColor: '#10b981', borderColor: '#064e3b' }]}>
           <Text style={styles.aiRouteText}>TAMAMLANDI</Text>
         </View>
@@ -205,8 +226,18 @@ export default function ProfileScreen() {
                 {/* Sağ Butonlar */}
                 <View style={styles.actionRow}>
                   {!isOwnProfile && (
-                    <TouchableOpacity style={styles.followBtn}>
-                      <Text style={styles.followBtnText}>Follow</Text>
+                    <TouchableOpacity
+                      style={[styles.followBtn, userData?.isFollowedByCurrentUser && styles.followingBtn]}
+                      onPress={handleToggleFollow}
+                      disabled={followLoading}
+                    >
+                      {followLoading ? (
+                        <ActivityIndicator size="small" color={userData?.isFollowedByCurrentUser ? "#F06418" : "#fff"} />
+                      ) : (
+                        <Text style={[styles.followBtnText, userData?.isFollowedByCurrentUser && styles.followingBtnText]}>
+                          {userData?.isFollowedByCurrentUser ? "Takip Ediliyor" : "Takip Et"}
+                        </Text>
+                      )}
                     </TouchableOpacity>
                   )}
                 </View>
@@ -226,8 +257,8 @@ export default function ProfileScreen() {
               {/* İstatistikler */}
               <View style={styles.statsContainer}>
                 <View style={styles.statItem}>
-                  <Text style={styles.statNumber}>{mutualFriendsCount}</Text>
-                  <Text style={styles.statLabel}>ARKADAŞLAR</Text>
+                  <Text style={styles.statNumber}>{userData?.followerCount ?? 0}</Text>
+                  <Text style={styles.statLabel}>TAKİPÇİ</Text>
                 </View>
                 <View style={[styles.statItem, styles.statItemBorder]}>
                   <Text style={styles.statNumber}>{photosCount}</Text>
@@ -341,6 +372,14 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
+  },
+  followingBtn: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: '#F06418',
+  },
+  followingBtnText: {
+    color: '#F06418',
   },
   chatBtn: {
     backgroundColor: '#2A1B14',

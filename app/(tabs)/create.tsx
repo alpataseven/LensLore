@@ -162,11 +162,12 @@ export default function CreatePostScreen() {
       formData.append('Title', title);
       formData.append('City', cityName);
       formData.append('Category', category);
+      formData.append('Location', locationName || cityName);
       formData.append('Description', description);
 
       if (photoTips) formData.append('PhotographerTip', photoTips);
       if (selectedCoords) {
-        formData.append('Latitude', selectedCoords.lat.toString());
+        formData.append('Latidude', selectedCoords.lat.toString());
         formData.append('Longitude', selectedCoords.lng.toString());
       }
 
@@ -188,7 +189,7 @@ export default function CreatePostScreen() {
         const type = match ? `image/${match[1]}` : `image/jpeg`;
 
         // TypeScript'te RN FormData'ya obje eklerken tip uyarısını aşmak için (as any) kullanılır
-        formData.append('Image', {
+        formData.append('ImageFile', {
           uri: image,
           name: filename,
           type: type,

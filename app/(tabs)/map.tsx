@@ -3,7 +3,7 @@ import { Bookmark, ChevronLeft, X } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Dimensions, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
-import apiClient from '../../apiClient';
+import apiClient, { getImageUrl } from '../../apiClient';
 import { getCurrentUserId } from '../../utils/auth';
 
 const { width } = Dimensions.get('window'); // Ekran genişliği
@@ -126,7 +126,7 @@ export default function MapScreen() {
 
           <View style={styles.cardContent}>
             <Image 
-              source={{ uri: selectedPost.imageUrl }} 
+              source={{ uri: getImageUrl(selectedPost.imageUrl) }}
               style={styles.cardImage} 
             />
             
