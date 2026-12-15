@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+LensLore.API/wwwroot/uploads/*
+!LensLore.API/wwwroot/uploads/.gitkeep
