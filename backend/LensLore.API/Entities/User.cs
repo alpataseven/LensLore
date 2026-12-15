@@ -15,6 +15,9 @@ public class User
     public string? ProfilePhotoUrl { get; set; }
     public string? CoverPhotoUrl { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public bool IsDeleted { get; set; } = false;
+    public DateTimeOffset? DeletedAt { get; set; }
 
     public ICollection<Post> Posts { get; } = [];
 
