@@ -31,7 +31,7 @@ Uygulamanın tamamında hakim olan "Warm Premium" koyu tema (#0D0906 ve #F06418)
 ## 🛠️ Teknoloji Yığını
 
 - **Frontend:** React Native & Expo (Expo Router)
-- **Backend:** Firebase (Firestore, Authentication, Storage)
+- **Backend:** ASP.NET Core Web API, JWT kimlik doğrulama (`backend/` altında, geliştirme aşamasında)
 - **Yapay Zeka:** Google Gemini AI (Generative AI SDK)
 - **Stil & İkon:** Vanilla CSS & Lucide React Native
 - **Harita & Konum:** React Native Maps & Expo Location
@@ -52,8 +52,8 @@ cd lenslore
 npm install
 ```
 
-### 3. Firebase ve AI Yapılandırması
-`firebaseConfig.js` dosyasını oluşturun veya mevcut dosyayı kendi Firebase bilgilerinizle güncelleyin. Google Gemini API anahtarınızı `utils/gemini.js` içine ekleyin.
+### 3. API ve AI Yapılandırması
+`.env.example` dosyasını `.env` adıyla kopyalayın ve `EXPO_PUBLIC_API_URL` değerine API adresinizi girin (örn. `http://<LAN-IP>:5000/api/v1`). Google Gemini API anahtarınızı `utils/gemini.ts` içine ekleyin.
 
 ### 4. Uygulamayı Başlatın
 ```bash

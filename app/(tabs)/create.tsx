@@ -202,8 +202,7 @@ export default function CreatePostScreen() {
         },
       });
 
-      // NOT: Rozet (badge) sistemi Firestore'a bağlıydı; profil artık LensLore.API'den okunduğu için
-      // Firestore'a rozet yazmak anlamsız hale geldi. Rozet sistemi backend'e taşınana kadar devre dışı.
+      // NOT: Rozet (badge) sistemi backend'e eklenene kadar devre dışı.
       Alert.alert("Başarılı", response.data.message || "İşlem tamamlandı!");
       router.push('/(tabs)/profile');
 
