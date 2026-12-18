@@ -60,6 +60,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPostService, PostService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ISavedPostService, SavedPostService>();
+
+        services.AddMemoryCache();
+        services.AddHttpClient<IWeatherService, OpenMeteoWeatherService>(client =>
+            client.Timeout = TimeSpan.FromSeconds(10));
+
         return services;
     }
 
