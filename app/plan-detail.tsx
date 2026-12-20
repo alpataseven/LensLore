@@ -5,12 +5,36 @@ import {
   Camera,
   Check,
   CheckCircle2,
-  MapPin, Navigation, Sparkles
+  Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun,
+  MapPin, Navigation, Sparkles, Sun
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import apiClient, { getImageUrl } from '../apiClient';
 import { getCurrentUserId } from '../utils/auth';
+
+type WeatherData = {
+  cityName: string;
+  date: string;
+  temperatureMax: number;
+  temperatureMin: number;
+  feelsLike: number | null;
+  humidity: number | null;
+  precipitationProbability: number | null;
+  weatherCode: number;
+  description: string;
+  isBadWeather: boolean;
+};
+
+const getWeatherIcon = (code: number) => {
+  if (code === 0) return Sun;
+  if (code <= 2) return CloudSun;
+  if (code === 3) return Cloud;
+  if (code <= 48) return CloudFog;
+  if (code >= 95) return CloudLightning;
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return CloudSnow;
+  return CloudRain;
+}
 
 export default function PlanDetailScreen() {
   const router = useRouter();
@@ -35,7 +59,8 @@ export default function PlanDetailScreen() {
 
   const [dateInput, setDateInput] = useState('');
   const [parsedDate, setParsedDate] = useState<Date | null>(null);
-  const [weatherData, setWeatherData] = useState<any>(null);
+  const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
   const [isLoadingWeather, setIsLoadingWeather] = useState(false);
   const [tripStatus, setTripStatus] = useState(initialTag);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
@@ -70,64 +95,33 @@ export default function PlanDetailScreen() {
     setParsedDate(null);
   };
 
-  // Hava durumunu OpenWeatherMap'ten çekme
   useEffect(() => {
-    if (!parsedDate || !planCity) return;
+    setWeatherData(null);
+    setWeatherError(null);
 
+    if (!parsedDate) {
+      setIsLoadingWeather(false);
+      return;
+    }
+
+    let isActive = true;
+    const date = `${parsedDate.getFullYear()}-${(parsedDate.getMonth() + 1).toString().padStart(2, '0')}-${parsedDate.getDate().toString().padStart(2, '0')}`;
     const fetchWeather = async () => {
       setIsLoadingWeather(true);
       try {
-        // 1. Şehri Enlem Boylama çevir (Open-Meteo Geocoding tamamen ücretsiz olduğu için kalabilir)
-        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(planCity)}&count=1`);
-        const geoData = await geoRes.json();
-
-        if (geoData.results && geoData.results.length > 0) {
-          const lat = geoData.results[0].latitude;
-          const lon = geoData.results[0].longitude;
-
-          // OpenWeatherMap tarih araması
-          const targetStr = `${parsedDate.getFullYear()}-${(parsedDate.getMonth() + 1).toString().padStart(2, '0')}-${parsedDate.getDate().toString().padStart(2, '0')}`;
-
-          // UYARI: KULLANICI BURAYA KENDİ API KEY'İNİ GİRMELİDİR
-          const OPENWEATHER_API_KEY = "00589bc158e6254153905d3d5020f489";
-
-          const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}&units=metric&lang=tr`);
-          const wData = await weatherRes.json();
-
-          if (wData.list) {
-            // İlgili tarih için gün ortası tahminini al (12:00:00) veya listeden ilk eşleşeni bul
-            const dayForecasts = wData.list.filter((item: any) => item.dt_txt.includes(targetStr));
-
-            if (dayForecasts.length > 0) {
-              const noonForecast = dayForecasts.find((item: any) => item.dt_txt.includes("12:00:00")) || dayForecasts[0];
-              const desc = noonForecast.weather[0].description;
-              const mainWeather = noonForecast.weather[0].main;
-              const iconCode = noonForecast.weather[0].icon;
-
-              setWeatherData({
-                temp: Math.round(noonForecast.main.temp),
-                feelsLike: Math.round(noonForecast.main.feels_like),
-                humidity: noonForecast.main.humidity,
-                description: desc,
-                iconUrl: `https://openweathermap.org/img/wn/${iconCode}@2x.png`,
-                isBadWeather: ['Rain', 'Snow', 'Thunderstorm', 'Drizzle', 'Extreme'].includes(mainWeather),
-              });
-            } else {
-              setWeatherData("NO_DATA");
-            }
-          } else {
-            setWeatherData("NO_DATA");
-          }
-        }
-      } catch (error) {
-        console.log(error);
+        const { data } = await apiClient.get('/weather', {
+          params: { cityName: planCity, date: date },
+        });
+        if (isActive) setWeatherData(data);
+      } catch (error: any) {
+        if (isActive) setWeatherError(error.response?.data?.message || 'Hava durumu alınamadı.');
       } finally {
-        setIsLoadingWeather(false);
+        if (isActive) setIsLoadingWeather(false);
       }
     };
-
     fetchWeather();
-  }, [parsedDate]);
+    return () => { isActive = false; };
+  }, [parsedDate, planCity]);
 
   // "Tamamlandı" işaretleme
   const handleMarkAsCompleted = async () => {
@@ -187,6 +181,8 @@ export default function PlanDetailScreen() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const isTripDayArrived = parsedDate && (parsedDate <= today);
+
+  const WeatherIcon = weatherData ? getWeatherIcon(weatherData.weatherCode) : null;
 
   return (
     <View style={styles.container}>
@@ -248,43 +244,61 @@ export default function PlanDetailScreen() {
           </View>
         </View>
 
-        {/* 2. HAVA DURUMU WIDGET (OPENWEATHER) */}
         <View style={styles.weatherGlassCard}>
           {isLoadingWeather ? (
             <ActivityIndicator size="small" color="#F06418" />
-          ) : weatherData && weatherData !== "NO_DATA" ? (
-            <View style={styles.owmContainer}>
-              <View style={styles.owmMainInfo}>
-                <Image source={{ uri: weatherData.iconUrl }} style={styles.owmIcon} />
-                <View>
-                  <Text style={styles.owmTemp}>{weatherData.temp}°C</Text>
-                  <Text style={styles.owmDesc}>{weatherData.description.charAt(0).toUpperCase() + weatherData.description.slice(1)}</Text>
+          ) : weatherData ? (
+            <>
+              <View style={styles.owmContainer}>
+                <View style={styles.owmMainInfo}>
+                  {WeatherIcon && <WeatherIcon
+                    size={40}
+                    color="#F06418"
+                    style={{ marginRight: 10 }} />}
+                  <View style={{ flexShrink: 1 }}>
+                    <Text style={styles.owmTemp}>{Math.round(weatherData.temperatureMax)}° / {Math.round(weatherData.temperatureMin)}°</Text>
+                    <Text style={styles.owmDesc}>{weatherData.description}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.weatherDivider} />
+
+                <View style={styles.owmDetails}>
+                  <View style={styles.owmDetailRow}>
+                    <Text style={styles.owmDetailLabel}>Hissedilen:</Text>
+                    <Text style={styles.owmDetailValue}>{weatherData.feelsLike != null ? `${Math.round(weatherData.feelsLike)}°` : '-'}</Text>
+                  </View>
+                  <View style={styles.owmDetailRow}>
+                    <Text style={styles.owmDetailLabel}>Nem:</Text>
+                    <Text style={styles.owmDetailValue}>{weatherData.humidity != null ? `%${Math.round(weatherData.humidity)}` : '-'}</Text>
+                  </View>
+                  <View style={styles.owmDetailRow}>
+                    <Text style={styles.owmDetailLabel}>Yağış:</Text>
+                    <Text style={styles.owmDetailValue}>{weatherData.precipitationProbability != null ? `%${Math.round(weatherData.precipitationProbability)}` : '-'}</Text>
+                  </View>
                 </View>
               </View>
 
-              <View style={styles.weatherDivider} />
-
-              <View style={styles.owmDetails}>
-                <View style={styles.owmDetailRow}>
-                  <Text style={styles.owmDetailLabel}>Hissedilen:</Text>
-                  <Text style={styles.owmDetailValue}>{weatherData.feelsLike}°C</Text>
-                </View>
-                <View style={styles.owmDetailRow}>
-                  <Text style={styles.owmDetailLabel}>Yüzde Nem:</Text>
-                  <Text style={styles.owmDetailValue}>%{weatherData.humidity}</Text>
-                </View>
-              </View>
-            </View>
+              <Text style={{
+                color: '#94A3B8',
+                fontFamily: 'Outfit_400Regular',
+                fontSize: 10,
+                textAlign: 'right',
+                marginTop: 10}}
+                onPress={() => Linking.openURL('https://open-meteo.com/')}>
+                  Weather data by Open-Meteo.com
+              </Text>
+            </>
           ) : (
             <Text style={{ color: '#94A3B8', fontFamily: 'Outfit_400Regular', fontSize: 13, textAlign: 'center' }}>
-              {dateInput ? "Seçilen tarih çok uzak (Max 5 Gün), veri bulunamadı." : "Tarih seçtiğinde hava durumu güncellenecektir."}
+              {weatherError ?? 'Tarih seçtiğinde hava durumu güncellenecektir.'}
             </Text>
           )}
         </View>
 
-        {weatherData && weatherData !== "NO_DATA" && weatherData.isBadWeather && (
+        {weatherData?.isBadWeather && (
           <View style={styles.badWeatherAlert}>
-            <Text style={styles.badWeatherTitle}>⚠️ Bugün Gezmek İçin Uygun Değil</Text>
+            <Text style={styles.badWeatherTitle}>⚠️ Seçilen Tarih Gezmek İçin Uygun Değil</Text>
             <Text style={styles.badWeatherText}>
               Seçtiğin tarihte hava {weatherData.description}. Dış mekan çekimleri veya gezi planını revize etmek isteyebilirsin.
             </Text>
