@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0D0906' },
   heroContainer: { width: '100%', height: 320, position: 'relative' },
   heroImage: { width: '100%', height: '100%' },
-  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(19, 12, 7, 0.7)', paddingTop: Platform.OS === 'ios' ? 50 : 35 },
+  heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(19, 12, 7, 0.7)', paddingTop: Platform.OS === 'ios' ? 50 : 35 },
   topHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.1)', justifyContent: 'center', alignItems: 'center' },
   headerTitle: { color: 'white', fontSize: 16, fontFamily: 'Outfit_700Bold', letterSpacing: 0.5 },

@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 // 🚨 API KEY'İNİN DOĞRU OLDUĞUNDAN EMİN OL
-const API_KEY = "AIzaSyAzPvxikcURbbdfPypxFkSHpUjvBt9Letg";
+const API_KEY = "YOUR_API_KEY_HERE";
 
 const genAI = new GoogleGenerativeAI(API_KEY);
 
