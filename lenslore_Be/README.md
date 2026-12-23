@@ -6,7 +6,7 @@ ASP.NET Core (.NET 10) Web API, EF Core ve MSSQL.
 
 Gerekenler: .NET 10 SDK ve SQL Server (Express veya Developer).
 
-`backend/LensLore.API` klasöründe, PowerShell ile:
+`lenslore_Be/LensLore.API` klasöründe, PowerShell ile:
 
 ```powershell
 # EF Core aracı (bir kez)

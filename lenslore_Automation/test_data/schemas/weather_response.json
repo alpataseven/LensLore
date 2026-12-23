@@ -1,0 +1,14 @@
+{
+  "required": {
+    "cityName": "string",
+    "date": "string",
+    "temperatureMax": "number",
+    "temperatureMin": "number",
+    "feelsLike": ["number", "null"],
+    "humidity": ["number", "null"],
+    "precipitationProbability": ["number", "null"],
+    "weatherCode": "integer",
+    "description": "string",
+    "isBadWeather": "boolean"
+  }
+}

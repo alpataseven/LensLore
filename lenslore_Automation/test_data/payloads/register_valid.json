@@ -1,0 +1,5 @@
+{
+  "username": "{{username}}",
+  "email": "{{username}}@example.com",
+  "password": "Test12345"
+}

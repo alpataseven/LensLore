@@ -1,0 +1,6 @@
+{
+  "_aciklama": "Sabit test verileri. Şifre gibi gizli bilgiler buraya değil .env dosyasına yazılır.",
+  "default_password": "Test12345",
+  "short_password": "Kisa1",
+  "invalid_password": "YanlisSifre123"
+}

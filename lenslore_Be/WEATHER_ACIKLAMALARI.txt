@@ -1,0 +1,498 @@
+LENSLORE BACKEND - WEATHER (HAVA DURUMU) KOD AÇIKLAMALARI
+================================================================================
+
+Bu belge, GET /api/v1/weather endpoint'ini oluşturan dosyaların ne işe
+yaradığını, kodların neden böyle yazıldığını ve dosyaların birbirine nasıl
+bağlandığını anlatır.
+
+İÇİNDEKİLER
+   1. Özelliğin amacı
+   2. Dosyalar ve görevleri
+   3. Dosyaların birbiriyle ilişkisi
+   4. Bir isteğin yolculuğu
+   5. WeatherDtos.cs
+   6. IWeatherService.cs
+   7. OpenMeteoModels.cs
+   8. WeatherCodes.cs
+   9. OpenMeteoWeatherService.cs
+  10. ServiceCollectionExtensions.cs (servis kaydı)
+  11. WeatherController.cs
+  12. Hatalar nerede oluşur?
+  13. Bir şeyi değiştirmek istersem hangi dosyaya bakmalıyım?
+  14. Bilinmesi gereken sınırlar
+
+
+================================================================================
+1. ÖZELLİĞİN AMACI
+================================================================================
+
+Gezi planlayan kullanıcı bir şehir ve tarih seçer, backend o günün hava
+durumunu döner. Veri, ücretsiz ve API anahtarı istemeyen Open-Meteo
+servisinden alınır.
+
+Mobil uygulama Open-Meteo'ya doğrudan gitmek yerine backend'e sorar. Bunun
+faydaları:
+
+   - Uygulamanın içinde API anahtarı bulunmaz.
+   - Aynı şehir ve tarih tekrar sorulduğunda yanıt hafızadan (cache) verilir.
+   - Hava durumu sağlayıcısı değişirse mobil uygulamayı değiştirmek gerekmez.
+
+Bu özellik veritabanını kullanmaz. Bu yüzden Entity, DbContext veya migration
+yoktur.
+
+
+================================================================================
+2. DOSYALAR VE GÖREVLERİ
+================================================================================
+
+Yollar lenslore_Be/LensLore.API klasörüne göredir.
+
+Yeni dosyalar:
+
+   DTOs/Weather/WeatherDtos.cs
+      Dışarıdan alınan ve dışarıya verilen verinin şekli.
+
+   Services/Interfaces/IWeatherService.cs
+      Hava durumu servisinin ne yapabildiğini söyleyen sözleşme.
+
+   Services/OpenMeteoModels.cs
+      Open-Meteo'dan gelen ham JSON'un C# karşılığı.
+
+   Services/WeatherCodes.cs
+      Hava kodunu (sayı) Türkçe açıklamaya çevirir.
+
+   Services/OpenMeteoWeatherService.cs
+      Asıl işi yapan sınıf.
+
+   Controllers/WeatherController.cs
+      HTTP isteğini karşılar.
+
+Değiştirilen dosya:
+
+   Extensions/ServiceCollectionExtensions.cs
+      Servisin uygulamaya tanıtıldığı yer.
+
+Önceden var olan ve kullanılan dosyalar:
+
+   Middleware/ApiException.cs
+      Kullanıcıya gösterilebilecek hatalar (400, 404, 503 gibi).
+
+   Middleware/GlobalExceptionHandler.cs
+      Hataları { "message": "..." } biçiminde yanıta çevirir.
+
+
+================================================================================
+3. DOSYALARIN BİRBİRİYLE İLİŞKİSİ
+================================================================================
+
+   Mobil uygulama / Postman
+            |
+            |  GET /api/v1/weather?cityName=...&date=...
+            v
+   WeatherController  ------ kullanır ----->  WeatherQuery     (WeatherDtos.cs)
+            |
+            |  yalnızca arayüzü tanır
+            v
+   IWeatherService  -------- döndürür ----->  WeatherResponse  (WeatherDtos.cs)
+            ^
+            |  arayüzü uygular
+            |
+   OpenMeteoWeatherService
+            |
+            |--- kullanır --->  OpenMeteoModels   (ham yanıtı okumak için)
+            |--- kullanır --->  WeatherCodes      (kodu metne çevirmek için)
+            |--- kullanır --->  IMemoryCache      (sonucu saklamak için)
+            |--- kullanır --->  ApiException      (hata bildirmek için)
+            |
+            |--- HTTP ------->  Open-Meteo Geocoding API  (şehir -> koordinat)
+            |--- HTTP ------->  Open-Meteo Forecast API   (koordinat -> tahmin)
+
+   ServiceCollectionExtensions
+      IWeatherService ile OpenMeteoWeatherService'i birbirine bağlar.
+
+Önemli nokta: WeatherController, OpenMeteoWeatherService'in varlığını bilmez.
+Yalnızca IWeatherService'i tanır. Aradaki bağlantı, servis kaydında kurulur.
+
+
+================================================================================
+4. BİR İSTEĞİN YOLCULUĞU
+================================================================================
+
+Örnek: GET /api/v1/weather?cityName=İstanbul, Türkiye&date=2026-12-19
+
+   1. Token kontrol edilir. Geçerli token yoksa istek 401 ile biter.
+
+   2. Adresteki cityName ve date değerleri WeatherQuery nesnesine doldurulur.
+      Kurallara uymuyorsa istek 400 ile biter, controller hiç çalışmaz.
+
+   3. WeatherController.Get çalışır ve IWeatherService.GetAsync'i çağırır.
+      Gerçekte çalışan kod OpenMeteoWeatherService'tir.
+
+   4. Tarih kontrol edilir: geçmişte mi, 15 günden uzak mı?
+
+   5. Şehir adı temizlenir: "İstanbul, Türkiye" -> "İstanbul"
+
+   6. Koordinat bulunur: İstanbul -> 41.01, 28.95
+      Önce cache'e bakılır, yoksa Geocoding API'ye sorulur.
+
+   7. Tahmin alınır.
+      Önce cache'e bakılır, yoksa Forecast API'ye sorulur.
+
+   8. WeatherCodes, hava kodunu çevirir: 3 -> "Kapalı", kötü hava değil
+
+   9. Sonuç WeatherResponse'a dönüştürülür, cache'e yazılır ve JSON olarak
+      döner.
+
+Neden iki ayrı istek? Forecast API şehir adı değil koordinat ister. Bu yüzden
+önce şehrin koordinatı bulunur.
+
+
+================================================================================
+5. WeatherDtos.cs
+================================================================================
+
+WeatherQuery - istemciden gelen veri
+
+   [Required(ErrorMessage = "Şehir Adı Zorunludur.")]
+   [StringLength(100, ...)]
+   public string CityName
+
+      Şehir boş olamaz ve 100 karakteri geçemez.
+
+   [Required(ErrorMessage = "Tarih zorunludur.")]
+   public DateOnly? Date
+
+      DateOnly: saat içermeyen tarih. Hava durumu günlük olduğu için yeterlidir.
+
+      Soru işareti (nullable) bilerek konmuştur. DateOnly boş olamaz, tarih
+      gönderilmezse 0001-01-01 değerini alır ve [Required] eksikliği fark
+      edemezdi. DateOnly? ise null kalır, [Required] bunu yakalar.
+
+WeatherResponse - istemciye dönen veri
+
+   CityName, Date               şehir ve gün
+   TemperatureMax / Min         en yüksek ve en düşük sıcaklık (°C)
+   FeelsLike                    en yüksek hissedilen sıcaklık (°C)
+   Humidity                     ortalama nem (%)
+   PrecipitationProbability     en yüksek yağış ihtimali (%)
+   WeatherCode                  hava kodu, mobilde ikon seçmek için
+   Description                  Türkçe açıklama
+   IsBadWeather                 gezi için kötü hava mı?
+
+   "record", yalnızca veri taşıyan sınıfları kısa yazmayı sağlar.
+
+   double? olan alanlar boş gelebilir. Open-Meteo nem bilgisini vermezse tüm
+   isteği başarısız saymak yerine o alan null döner. Sıcaklık ve hava kodu ise
+   zorunludur, çünkü onlar olmadan yanıtın anlamı yoktur.
+
+
+================================================================================
+6. IWeatherService.cs
+================================================================================
+
+   Task<WeatherResponse> GetAsync(string cityName, DateOnly date,
+       CancellationToken ct);
+
+Arayüz (interface) "ne yapılacağını" söyler, "nasıl yapılacağını" söylemez.
+
+   - Sağlayıcı değişirse yeni bir sınıf yazılır, controller aynı kalır.
+   - Testte gerçek servis yerine sahte bir servis verilebilir.
+
+CancellationToken: istemci bağlantıyı keserse (örneğin kullanıcı ekrandan
+çıkarsa) sunucunun boşuna beklememesini sağlar.
+
+
+================================================================================
+7. OpenMeteoModels.cs
+================================================================================
+
+Open-Meteo'nun JSON yanıtını C# nesnesine çevirmek için kullanılır.
+
+   GeocodingResult   şehir arama yanıtının tamamı
+   GeoLocation       bulunan şehir: ad, enlem, boylam
+   ForecastResult    tahmin yanıtının tamamı
+   DailyForecast     günlük değerler
+
+internal
+   Bu sınıflar yalnızca proje içinde görünür. Dış dünyaya ham veri değil,
+   WeatherResponse verilir.
+
+[property: JsonPropertyName("weather_code")]
+   JSON'daki weather_code adını C#'taki WeatherCode özelliğiyle eşleştirir.
+   Buradaki adlar, servisteki URL'de istenen adlarla AYNI olmalıdır. Farklı
+   olursa hata alınmaz ama değer sessizce null gelir.
+
+List<double?>?
+   Open-Meteo günlük veriyi dizi olarak gönderir:
+
+      "temperature_2m_max": [13.5]
+
+   Tek gün istendiği için dizide tek eleman vardır.
+   İçteki soru işareti elemanın, dıştaki ise listenin boş olabileceğini söyler.
+
+List<GeoLocation>? Results
+   Şehir bulunamazsa Open-Meteo hata vermez, yanıtta results alanı hiç olmaz.
+   Bu yüzden nullable'dır.
+
+
+================================================================================
+8. WeatherCodes.cs
+================================================================================
+
+Open-Meteo hava durumunu metin olarak değil, WMO standardındaki sayılarla
+bildirir. Describe metodu sayıyı iki bilgiye çevirir:
+
+   Kod                 Açıklama             Kötü hava
+   ------------------  -------------------  ---------
+   0                   Açık                 Hayır
+   1                   Az bulutlu           Hayır
+   2                   Parçalı bulutlu      Hayır
+   3                   Kapalı               Hayır
+   45, 48              Sisli                Hayır
+   51 - 57             Çisenti              Evet
+   61 - 67             Yağmurlu             Evet
+   71 - 77             Karlı                Evet
+   80 - 82             Sağanak yağışlı      Evet
+   85, 86              Kar sağanağı         Evet
+   95 - 99             Fırtınalı            Evet
+   diğer               Bilinmiyor           Hayır
+
+(string Description, bool IsBad)
+   Metodun iki değeri birlikte döndürmesini sağlar (tuple).
+
+code switch { ... }
+   Uzun if/else zinciri yerine kullanılır. ">= 51 and <= 57" bir aralığı,
+   "45 or 48" iki değerden birini, "_" ise geri kalan her şeyi karşılar.
+
+Sınıf static'tir, çünkü veri saklamaz. Nesnesini oluşturmadan kullanılır.
+
+
+================================================================================
+9. OpenMeteoWeatherService.cs
+================================================================================
+
+Özelliğin asıl mantığı buradadır.
+
+Constructor (kurucu)
+
+   HttpClient http       Open-Meteo'ya istek göndermek için
+   IMemoryCache cache    sonuçları hafızada saklamak için
+   ILogger logger        sorunları log'a yazmak için
+
+   Bu nesneleri sınıf kendisi oluşturmaz, ASP.NET Core verir. Buna
+   "dependency injection" denir.
+
+--------------------------------------------------------------------------------
+GetAsync - akışı yöneten ana metot
+--------------------------------------------------------------------------------
+
+Sırasıyla tarihi kontrol eder, şehir adını temizler, koordinatı bulur ve
+tahmini alır.
+
+   cityName.Split(',')[0].Trim()
+
+      "İstanbul, Türkiye" değerinden virgül öncesini alır. Denemelerde
+      Open-Meteo "İstanbul, Türkiye" aramasında sonuç döndürmemiş, "İstanbul"
+      aramasında döndürmüştür.
+
+      Temizlikten sonra şehir adı boş kalabilir (örneğin ", Türkiye"). Bu yüzden
+      DTO'daki [Required] kuralına ek olarak burada bir kontrol daha vardır.
+
+--------------------------------------------------------------------------------
+ValidateDate - tarih kontrolü
+--------------------------------------------------------------------------------
+
+Geçmiş tarihi ve 15 günden uzak tarihi 400 ile reddeder. Open-Meteo bugün
+dahil 16 günlük tahmin verir. Uygun olmayan istekler dışarı hiç gönderilmez.
+
+Bu kural DTO'da değil burada durur, çünkü "bugün" her gün değişir.
+
+--------------------------------------------------------------------------------
+GetLocationAsync - şehir adını koordinata çevirir
+--------------------------------------------------------------------------------
+
+   1. Cache'e bakar, varsa hemen döner.
+   2. Yoksa Geocoding API'ye istek atar.
+   3. Sonuç yoksa 404 "Şehir bulunamadı" hatası verir.
+   4. Sonucu 24 saat saklar. Şehirlerin koordinatı değişmediği için süre uzundur.
+
+   Uri.EscapeDataString(city)
+      Türkçe karakterleri ve boşlukları adres içinde güvenli hale getirir.
+      Kullanıcının adrese fazladan parametre eklemesini de önler.
+
+   city.ToLowerInvariant()
+      "Antalya" ve "antalya" aynı cache kaydını kullanır.
+
+   ?? throw ...
+      "Soldaki değer null ise bu hatayı fırlat" demektir.
+
+--------------------------------------------------------------------------------
+GetWeatherAsync - koordinattan hava durumunu alır
+--------------------------------------------------------------------------------
+
+   FormattableString.Invariant(...)
+      Ondalık sayıların her zaman noktayla yazılmasını sağlar. Türkçe ayarlı
+      bir bilgisayarda 41.01 yerine 41,01 yazılabilir ve istek bozulurdu.
+
+   timezone=auto
+      Günün başlangıcı ve bitişi, şehrin kendi saat dilimine göre hesaplanır.
+
+   start_date ve end_date aynı tarih
+      Yalnızca seçilen günün verisi istenir.
+
+   cache.TryGetValue(url, ...)
+      Adres hem koordinatı hem tarihi içerdiği için cache anahtarı olarak
+      adresin kendisi kullanılır.
+
+   daily?.WeatherCode?.FirstOrDefault() is not {} code
+      İki iş yapar: değer yoksa hata dalına girer, varsa değeri "code"
+      değişkenine atar. max ve min için de aynısı geçerlidir.
+
+   cache.Set(url, response, TimeSpan.FromMinutes(30))
+      Tahminler gün içinde güncellendiği için 30 dakika saklanır.
+
+--------------------------------------------------------------------------------
+FetchAsync<T> - iki API isteğinin ortak kodu
+--------------------------------------------------------------------------------
+
+Adrese istek atar ve JSON'u istenen türe çevirir. <T> sayesinde hem
+GeocodingResult hem ForecastResult için kullanılır, aynı hata yönetimi iki kez
+yazılmaz.
+
+Yakalanan hatalar:
+
+   HttpRequestException          bağlantı yok veya Open-Meteo hata döndü
+   JsonException                 yanıt boş veya beklenen biçimde değil
+   OperationCanceledException    10 saniyede yanıt gelmedi
+
+Hepsi log'a yazılır ve kullanıcıya 503 döner. 500 yerine 503 dönmesi, sorunun
+geçici ve dış serviste olduğunu belirtir.
+
+   !ct.IsCancellationRequested
+      Zaman aşımı ile kullanıcının isteği iptal etmesi aynı hata türünü
+      üretir. Bu kontrol ikisini ayırır: yalnızca zaman aşımı 503 olur.
+
+Hatalar cache'e yazılmaz. Böylece Open-Meteo düzeldiğinde sonraki istek
+hemen çalışır.
+
+
+================================================================================
+10. ServiceCollectionExtensions.cs (SERVİS KAYDI)
+================================================================================
+
+AddApplicationServices metoduna eklenen satırlar:
+
+   services.AddMemoryCache();
+
+      IMemoryCache'i kullanılabilir hale getirir. Cache tüm istekler için
+      ortaktır, bir kullanıcının sorgusu diğerini de hızlandırır.
+
+   services.AddHttpClient<IWeatherService, OpenMeteoWeatherService>(client =>
+       client.Timeout = TimeSpan.FromSeconds(10));
+
+      "IWeatherService isteyen olursa OpenMeteoWeatherService ver, içine de 10
+      saniye zaman aşımlı bir HttpClient koy" demektir.
+
+      HttpClient'ı "new" ile oluşturmak yerine böyle kaydetmek, bağlantıların
+      verimli biçimde yeniden kullanılmasını sağlar.
+
+      Ayrıca AddScoped yazılmaz, kaydı AddHttpClient yapar.
+
+Bu metodu uygulama açılırken Program.cs çağırır. Kayıt olmazsa proje derlenir
+ama endpoint çağrıldığında 500 hatası alınır.
+
+
+================================================================================
+11. WeatherController.cs
+================================================================================
+
+Controller bilerek kısadır. Yalnızca isteği alır ve servise iletir, iş kuralı
+içermez.
+
+   [ApiController]
+      DTO kurallarını otomatik kontrol eder, uymayan isteğe 400 döner.
+
+   [Authorize]
+      Giriş yapılmasını zorunlu kılar. Endpoint'in dışarıdan herkes tarafından
+      ücretsiz hava durumu servisi gibi kullanılmasını önler.
+
+   [Route("api/v1/weather")]
+      Endpoint'in adresidir.
+
+   [FromQuery] WeatherQuery query
+      Adresteki ?cityName=...&date=... değerlerini nesneye doldurur.
+
+   query.Date!.Value
+      Date nullable olduğu için asıl değer .Value ile alınır. Ünlem işareti
+      derleyiciye "burada null olamaz" der. Bu güvenlidir, çünkü [Required]
+      boş tarihi daha önce elemiştir.
+
+
+================================================================================
+12. HATALAR NEREDE OLUŞUR?
+================================================================================
+
+   Kod   Durum                              Oluştuğu yer
+   ----  ---------------------------------  --------------------------------
+   401   Token yok veya geçersiz            [Authorize]
+   400   Şehir veya tarih eksik             WeatherQuery kuralları
+   400   Tarih biçimi yanlış                İsteğin WeatherQuery'ye çevrilmesi
+   400   Geçmiş veya 15 günden uzak tarih   ValidateDate
+   400   Virgül öncesi boş şehir adı        GetAsync
+   404   Şehir bulunamadı                   GetLocationAsync
+   404   O gün için veri yok                GetWeatherAsync
+   503   Open-Meteo'ya ulaşılamadı          FetchAsync
+
+Serviste fırlatılan ApiException'ları GlobalExceptionHandler yakalar ve
+{ "message": "..." } biçiminde yanıta çevirir. Bu yüzden controller'da
+try/catch yoktur.
+
+
+================================================================================
+13. BİR ŞEYİ DEĞİŞTİRMEK İSTERSEM HANGİ DOSYAYA BAKMALIYIM?
+================================================================================
+
+   Yeni bir veri eklemek (örneğin rüzgâr hızı)
+      1. OpenMeteoWeatherService.cs   URL'deki daily listesine adını ekle
+      2. OpenMeteoModels.cs           DailyForecast'e alanı ekle
+      3. WeatherDtos.cs               WeatherResponse'a alanı ekle
+      4. OpenMeteoWeatherService.cs   new WeatherResponse(...) içinde değeri ver
+
+   Hava açıklamasını veya "kötü hava" kuralını değiştirmek
+      WeatherCodes.cs
+
+   Cache sürelerini değiştirmek
+      OpenMeteoWeatherService.cs, cache.Set satırları
+
+   Zaman aşımını değiştirmek
+      ServiceCollectionExtensions.cs
+
+   Giriş zorunluluğunu kaldırmak
+      WeatherController.cs, [Authorize] satırı
+
+   Başka bir hava durumu sağlayıcısına geçmek
+      1. IWeatherService'i uygulayan yeni bir sınıf yaz
+      2. ServiceCollectionExtensions.cs'teki kayıtta sınıf adını değiştir
+      Controller ve mobil uygulama, yanıt aynı kaldığı sürece değişmez.
+      WeatherCode alanı WMO kodlarını taşıdığı için yeni sağlayıcının kodları
+      da WMO koduna çevrilmelidir.
+
+
+================================================================================
+14. BİLİNMESİ GEREKEN SINIRLAR
+================================================================================
+
+   - "Bugün" UTC'ye göre hesaplanır. Türkiye'de 00:00 - 03:00 arasında dünün
+     tarihi de kabul edilir.
+
+   - Aynı adı taşıyan şehirlerde Open-Meteo'nun ilk sonucu kullanılır. Virgül
+     sonrası atıldığı için ülke bilgisi aramaya katılmaz.
+
+   - Cache sunucunun hafızasındadır, backend yeniden başlayınca silinir.
+
+   - Mobil uygulama henüz bu endpoint'i kullanmıyor (18.12.2026).
+     app/plan-detail.tsx hâlâ OpenWeatherMap'e bağlanıyor.
+
+   - Open-Meteo'nun ücretsiz sürümü ticari olmayan kullanım içindir ve kaynak
+     gösterilmesini ister. Yayına çıkmadan önce güncel koşullar kontrol
+     edilmelidir.
