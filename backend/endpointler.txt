@@ -1,0 +1,298 @@
+LENSLORE BACKEND - ENDPOINT RAPORU
+================================================================================
+
+Tarih     : 18.12.2026
+Branch    : weather2
+Kapsam    : 20 endpoint (Auth 2, Users 6, Posts 7, Saved Posts 4, Weather 1)
+Ana adres : http://localhost:5000/api/v1
+
+Bu belge, backend'deki tüm endpoint'leri Postman üzerinden kontrol etmek için
+hazırlandı. Bilgiler koddan çıkarıldı. İstekler numara sırasıyla çalıştırılırsa
+her istek bir sonrakinin verisini hazırlar.
+
+İÇİNDEKİLER
+   1. Postman hazırlığı
+   2. Endpoint özeti
+   3. Auth
+   4. Users
+   5. Posts
+   6. Saved Posts
+   7. Weather
+   8. Hata kontrolleri
+   9. Bilinen eksikler
+
+
+1. POSTMAN HAZIRLIĞI
+--------------------------------------------------------------------------------
+
+1) Backend'i başlat (backend/LensLore.API klasöründe): dotnet run
+2) Postman'de bir Collection oluştur, Variables sekmesine şunları ekle:
+
+      baseUrl      = http://localhost:5000/api/v1
+      token        = (boş)
+      userId       = (boş)
+      otherUserId  = (boş)
+      postId       = (boş)
+
+3) Collection'ın Authorization sekmesinde "Bearer Token" seç, değere {{token}}
+   yaz.
+4) İsteklerde Auth ayarını "Inherit auth from parent" olarak bırak.
+
+
+2. ENDPOINT ÖZETİ
+--------------------------------------------------------------------------------
+
+Token sütununda "Evet" yazan endpoint'ler giriş yapmayı gerektirir.
+
+ No  Metot   Adres                              Token   Başarılı
+ --  ------  ---------------------------------  ------  --------
+  1  POST    /auth/register                     Hayır   200
+  2  POST    /auth/login                        Hayır   200
+  3  GET     /users/me                          Evet    200
+  4  POST    /users/me/images                   Evet    200
+  5  PUT     /users/me                          Evet    204
+  6  GET     /users/search?q=...                Hayır   200
+  7  GET     /users/{id}                        Hayır   200
+  8  POST    /users/{id}/follow                 Evet    200
+  9  POST    /posts/create                      Evet    200
+ 10  GET     /posts                             Hayır   200
+ 11  GET     /posts/{id}                        Hayır   200
+ 12  GET     /posts/user/{userId}               Hayır   200
+ 13  PUT     /posts/{id}                        Evet    204
+ 14  POST    /posts/{id}/like                   Evet    200
+ 15  POST    /savedposts/{postId}               Evet    204
+ 16  GET     /savedposts                        Evet    200
+ 17  PATCH   /savedposts/{postId}               Evet    204
+ 18  DELETE  /savedposts/{postId}               Evet    204
+ 19  GET     /weather?cityName=...&date=...     Evet    200
+ 20  DELETE  /posts/{id}                        Evet    204
+
+Not: 204 yanıtlarının gövdesi boştur, bu bir hata değildir.
+
+
+3. AUTH
+--------------------------------------------------------------------------------
+
+[1] POST {{baseUrl}}/auth/register
+    Yeni kullanıcı kaydeder.
+    Body (raw, JSON):
+
+      {
+        "username": "testuser1",
+        "email": "test1@example.com",
+        "password": "Test12345"
+      }
+
+    Kurallar:
+      - username : 3-50 karakter, @ içeremez
+      - email    : geçerli bir e-posta
+      - password : 8-128 karakter
+
+    Takip testi için ikinci bir kullanıcı da kaydet (testuser2,
+    test2@example.com).
+
+[2] POST {{baseUrl}}/auth/login
+    Kullanıcı adı veya e-posta ile giriş yapar, token döner.
+    Body (raw, JSON):
+
+      {
+        "usernameOrEmail": "testuser1",
+        "password": "Test12345"
+      }
+
+    Token'ı otomatik kaydetmek için Scripts > Post-response:
+
+      pm.collectionVariables.set("token", pm.response.json().token);
+
+
+4. USERS
+--------------------------------------------------------------------------------
+
+[3] GET {{baseUrl}}/users/me                                    (token gerekli)
+    Giriş yapan kullanıcının profilini döner.
+    Yanıttaki id değerini userId değişkenine yaz.
+
+[4] POST {{baseUrl}}/users/me/images                            (token gerekli)
+    Profil veya kapak görseli yükler, görselin adresini (url) döner.
+    Body (form-data):
+      imageFile : türü File; JPEG, PNG veya WebP; en fazla 10 MB
+
+    Dönen url, [5] numaralı istekte profilePhotoUrl veya coverPhotoUrl olarak
+    kullanılır.
+
+[5] PUT {{baseUrl}}/users/me                                    (token gerekli)
+    Profili günceller.
+    Body (raw, JSON):
+
+      {
+        "username": "testuser1",
+        "displayName": "Test Kullanıcı",
+        "bio": "Gezgin",
+        "website": "https://example.com",
+        "location": "İstanbul",
+        "instagram": "testuser1",
+        "twitter": "testuser1",
+        "profilePhotoUrl": null,
+        "coverPhotoUrl": null
+      }
+
+    DİKKAT: username zorunludur. Gönderilmeyen diğer alanlar silinir, bu yüzden
+    hepsini gönder.
+
+[6] GET {{baseUrl}}/users/search?q=testuser2
+    Kullanıcı adı veya görünen ada göre arar, en fazla 20 sonuç döner.
+    testuser2'nin id değerini otherUserId değişkenine yaz.
+
+[7] GET {{baseUrl}}/users/{{userId}}
+    Bir kullanıcının profilini döner.
+
+[8] POST {{baseUrl}}/users/{{otherUserId}}/follow               (token gerekli)
+    Aç/kapa çalışır: ilk istek takip eder, ikincisi takibi bırakır.
+
+
+5. POSTS
+--------------------------------------------------------------------------------
+
+[9] POST {{baseUrl}}/posts/create                               (token gerekli)
+    Gönderi veya taslak oluşturur.
+    Body (form-data, JSON değil):
+
+      Alan             Örnek                  Zorunlu
+      ---------------  ---------------------  ----------------------
+      Title            Galata Kulesi          Evet
+      City             İstanbul               Evet
+      Category         Tarihi                 Evet
+      Description      Gün batımı manzarası   Evet
+      ImageFile        (File)                 Taslak değilse evet
+      IsDraft          false                  Hayır
+      Latidude         41.0256                Hayır
+      Longitude        28.9741                Hayır
+      Location         Beyoğlu                Hayır
+      PhotographerTip  Altın saatte git       Hayır
+      DeviceType       Kamera                 Hayır
+      DeviceModel      Sony A7 III            Hayır
+      Lens             24-70mm                Hayır
+      Aperture         f/8                    Hayır
+      ShutterSpeed     1/250                  Hayır
+      Iso              100                    Hayır
+
+    DİKKAT: "Latidude" yazımı bilerek böyledir. Mobil uygulama alanı bu adla
+    gönderdiği için backend de bu adı bekler.
+
+    postId'yi otomatik kaydetmek için Scripts > Post-response:
+
+      pm.collectionVariables.set("postId", pm.response.json().id);
+
+[10] GET {{baseUrl}}/posts
+     Yayındaki gönderileri yeniden eskiye listeler, taslaklar gelmez.
+     İsteğe bağlı filtreler:
+       ?city=İstanbul&category=Tarihi&excludeId=5
+
+[11] GET {{baseUrl}}/posts/{{postId}}
+     Tek gönderi döner. Taslağı yalnızca sahibi görebilir.
+
+[12] GET {{baseUrl}}/posts/user/{{userId}}
+     Bir kullanıcının gönderilerini döner. Taslakları yalnızca sahibi görür.
+
+[13] PUT {{baseUrl}}/posts/{{postId}}                           (token gerekli)
+     Gönderiyi günceller, yalnızca sahibi yapabilir.
+     Body (raw, JSON):
+
+       {
+         "title": "Galata Kulesi (güncel)",
+         "category": "Mimari",
+         "description": "Yeni açıklama",
+         "photographerTip": "Altın saatte git"
+       }
+
+[14] POST {{baseUrl}}/posts/{{postId}}/like                     (token gerekli)
+     Aç/kapa çalışır: ilk istek beğenir, ikincisi beğeniyi kaldırır.
+
+[20] DELETE {{baseUrl}}/posts/{{postId}}                        (token gerekli)
+     Gönderiyi siler, yalnızca sahibi yapabilir.
+     Diğer testler bu gönderiyi kullandığı için EN SON çalıştır.
+
+
+6. SAVED POSTS
+--------------------------------------------------------------------------------
+
+[15] POST {{baseUrl}}/savedposts/{{postId}}                     (token gerekli)
+     Gönderiyi kaydeder. Varsayılan etiket PLANLANAN'dır.
+
+[16] GET {{baseUrl}}/savedposts                                 (token gerekli)
+     Kaydedilen gönderileri listeler.
+     İsteğe bağlı filtre: ?tag=PLANLANAN
+
+[17] PATCH {{baseUrl}}/savedposts/{{postId}}                    (token gerekli)
+     Etiketi değiştirir.
+     Body (raw, JSON):
+
+       { "tag": "TAMAMLANDI" }
+
+     Geçerli etiketler: PLANLANAN, AI ROUTE, TAMAMLANDI
+
+[18] DELETE {{baseUrl}}/savedposts/{{postId}}                   (token gerekli)
+     Gönderiyi kaydedilenlerden çıkarır. Gönderinin kendisi silinmez.
+
+
+7. WEATHER
+--------------------------------------------------------------------------------
+
+[19] GET {{baseUrl}}/weather?cityName=Antalya&date=2026-12-20   (token gerekli)
+     Bir şehrin seçilen gündeki hava durumunu döner. Veri Open-Meteo'dan gelir.
+
+     Parametreler:
+       cityName : zorunlu, en fazla 100 karakter
+       date     : zorunlu, yyyy-MM-dd biçiminde, bugün ile 15 gün sonrası
+                  arasında (UTC'ye göre)
+
+     Örnek yanıt (değerler güne göre değişir):
+
+       {
+         "cityName": "Antalya",
+         "date": "2026-12-19",
+         "temperatureMax": 15.2,
+         "temperatureMin": 7.6,
+         "feelsLike": 13.5,
+         "humidity": 77,
+         "precipitationProbability": 3,
+         "weatherCode": 3,
+         "description": "Kapalı",
+         "isBadWeather": false
+       }
+
+     Tahminler 30 dakika, şehir koordinatları 24 saat cache'te tutulur.
+
+
+8. HATA KONTROLLERİ
+--------------------------------------------------------------------------------
+
+ Deneme                                                     Beklenen
+ ---------------------------------------------------------  --------
+ Aynı e-posta veya kullanıcı adıyla tekrar register         409
+ 8 karakterden kısa şifreyle register                       400
+ Yanlış şifreyle login                                      401
+ Token gerektiren bir isteği "No Auth" ile göndermek        401
+ testuser2 token'ıyla testuser1'in gönderisini PUT/DELETE   403
+ Kendini takip etmek                                        400
+ Fotoğrafsız ve IsDraft=false gönderi oluşturmak            400
+ Olmayan gönderi: /posts/999999                             404
+ Saved post'a geçersiz etiket: "YANLIS"                     400
+ Weather: uydurma şehir                                     404
+ Weather: geçmiş tarih veya 15 günden uzak tarih            400
+ Weather: cityName veya date eksik                          400
+ Weather: Open-Meteo'ya ulaşılamıyor                        503
+
+Hatalar { "message": "..." } biçiminde döner. İstisna: token eksik veya
+geçersizse 401 yanıtının gövdesi boştur.
+
+
+9. BİLİNEN EKSİKLER
+--------------------------------------------------------------------------------
+
+Soft delete tamamlanmamış:
+  - User tablosunda IsDeleted ve DeletedAt alanları var, ancak bunları kullanan
+    bir endpoint yok. Bu yüzden Postman'den test edilemez.
+  - Login, profil ve kullanıcı arama IsDeleted değerini kontrol etmiyor.
+    Veritabanında silinmiş işaretlenen bir kullanıcı hâlâ giriş yapabilir.
+  - Tamamlamak için hesap silme endpoint'i ve bu kontroller eklenmeli.

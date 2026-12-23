@@ -1,0 +1,4 @@
+# Yeni bir kullanıcı ile API'ye giriş yapılmış olmalı
+* Benzersiz bir test kullanıcısı oluşturulur
+* Oluşturulan kullanıcı ile giriş isteği gönderilir
+* Yanıt durum kodu "200" olmalı

@@ -1,0 +1,656 @@
+LENSLORE BACKEND - DOSYA VE KOD AÇIKLAMALARI
+================================================================================
+
+Bu belge, backend klasöründeki her dosyanın ne işe yaradığını ve içindeki
+kodların neden yazıldığını anlatır. Önce genel işleyiş, sonra dosyalar tek tek.
+
+İÇİNDEKİLER
+   1. Genel bakış ve bir isteğin yolculuğu
+   2. Sık geçen kavramlar
+   3. Çözüm ve ayar dosyaları
+   4. Program.cs (başlangıç noktası)
+   5. Options (ayar sınıfları)
+   6. Extensions (kurulum ve yardımcı metotlar)
+   7. Middleware (hata yönetimi)
+   8. Entities (veritabanı modelleri)
+   9. Data (veritabanı bağlantısı, tablo ayarları, migration)
+  10. DTOs (istek ve yanıt modelleri)
+  11. Services/Interfaces (servis sözleşmeleri)
+  12. Services (iş mantığı)
+  13. Controllers (uç noktalar)
+  14. Diğer klasörler
+  15. Uç nokta özeti
+  16. Yeni bir özellik eklerken izlenecek sıra
+
+
+================================================================================
+1. GENEL BAKIŞ VE BİR İSTEĞİN YOLCULUĞU
+================================================================================
+
+Proje bir ASP.NET Core Web API'dir. Mobil uygulama HTTP isteği gönderir, API
+veritabanıyla konuşur ve JSON yanıt döner. Kod, görevlerine göre ayrılmıştır:
+
+   Controller  ->  isteği karşılar, doğru servisi çağırır
+   Service     ->  kuralları uygular (yetki, kontrol, hesaplama)
+   DbContext   ->  C# sorgularını SQL'e çevirip MSSQL'e gönderir
+   Entity      ->  veritabanındaki bir satırın C# karşılığı
+   DTO         ->  dışarıdan alınan veya dışarıya verilen verinin şekli
+
+Örnek: kullanıcı bir gönderiyi beğendiğinde
+
+   1. Mobil uygulama POST /api/v1/posts/5/like isteğini, "Authorization:
+      Bearer <token>" başlığıyla gönderir.
+   2. Authentication katmanı token'ı doğrular ve içindeki kullanıcı Id'sini okur.
+   3. [Authorize] kontrolü yapılır. Geçerli token yoksa istek burada 401 ile
+      biter.
+   4. PostsController.ToggleLike çalışır ve PostService.ToggleLikeAsync'i çağırır.
+   5. Servis gönderinin varlığını kontrol eder, beğeniyi ekler ya da kaldırır,
+      güncel beğeni sayısını hesaplar.
+   6. Sonuç JSON olarak döner: { "liked": true, "likeCount": 12 }
+   7. Arada bir hata fırlatılırsa GlobalExceptionHandler yakalar ve
+      { "message": "..." } biçiminde anlaşılır bir yanıt üretir.
+
+
+================================================================================
+2. SIK GEÇEN KAVRAMLAR
+================================================================================
+
+async / await / Task
+   Veritabanı veya dosya beklenirken sunucu iş parçacığını (thread) boşa
+   çıkarır. Böylece aynı anda daha çok isteğe yanıt verilebilir.
+
+CancellationToken ct
+   Kullanıcı bağlantıyı keserse devam eden veritabanı işini iptal etmeye yarar.
+   Neredeyse her metotta son parametredir.
+
+Dependency Injection (bağımlılık enjeksiyonu)
+   Sınıflar ihtiyaç duydukları nesneleri kendileri "new"lemez, kurucularında
+   ister; ASP.NET Core verir. Hangi arayüze hangi sınıfın verileceği
+   ServiceCollectionExtensions.cs içinde kayıtlıdır.
+
+Primary constructor
+   "public class PostService(AppDbContext db, IImageStorage images)" yazımı,
+   kurucuyu sınıf adının yanında tanımlar. db ve images sınıfın her yerinde
+   kullanılabilir.
+
+string? ve soru işareti
+   Değerin null (boş) olabileceğini belirtir. Entity'lerde soru işaretli alanlar
+   veritabanında da NULL kabul eden sütun olur.
+
+"= null!"
+   Derleyiciye "bu alanı ben değil EF Core dolduracak, uyarı verme" demektir.
+   İlişki alanlarında kullanılır.
+
+required
+   Nesne oluşturulurken bu alanın mutlaka verilmesini zorunlu kılar.
+
+record
+   Yalnızca veri taşıyan sınıflar için kısa yazım. Yanıt DTO'larında kullanılır.
+
+namespace
+   Sınıfları klasör yapısına uygun biçimde gruplar.
+
+JWT (JSON Web Token)
+   Girişte üretilen imzalı metin. İçinde kullanıcı Id'si vardır. Mobil uygulama
+   her istekte gönderir, sunucu imzayı kontrol ederek kullanıcıyı tanır. İçeriği
+   şifreli değildir, herkes okuyabilir; ama imza sayesinde değiştirilemez.
+
+
+================================================================================
+3. ÇÖZÜM VE AYAR DOSYALARI
+================================================================================
+
+--- backend/LensLore.slnx ---
+Çözüm (solution) dosyası. Hangi projelerin birlikte açılacağını belirtir.
+Visual Studio veya Rider ile bu dosya açılır. Şu an tek proje içerir.
+
+--- backend/.gitignore ---
+Git'e eklenmemesi gerekenleri listeler:
+   bin/, obj/                derleme çıktıları, her derlemede yeniden oluşur
+   .vs/, *.user              kişisel editör ayarları
+   wwwroot/uploads/*         kullanıcıların yüklediği görseller
+   !.../uploads/.gitkeep     istisna: klasörün kendisi repoda kalsın diye
+
+--- backend/README.md ---
+Projeyi ilk kez kuracak kişinin çalıştıracağı komutları içerir.
+
+--- LensLore.API/LensLore.API.csproj ---
+Projenin kimlik dosyası.
+   TargetFramework     .NET 10 ile çalışacağını belirtir
+   Nullable            null uyarılarını açar
+   ImplicitUsings      System, System.Linq gibi sık kullanılan using satırlarını
+                       otomatik ekler
+   UserSecretsId       gizli ayarların bilgisayarda hangi adla saklanacağı
+Paketler:
+   JwtBearer                      gelen token'ları doğrular
+   EntityFrameworkCore.SqlServer  EF Core'un MSSQL sürücüsü
+   EntityFrameworkCore.Design     "dotnet ef" komutları için; yalnızca
+                                  geliştirme sırasında gerekir
+   Microsoft.Bcl.Cryptography     doğrudan kullanılmaz. Başka paketler bunun
+                                  güvenlik açığı bulunan 10.0.2 sürümünü
+                                  getirdiği için yamalı sürüm burada istenir
+"10.0.*" ifadesi, 10.0 serisinin en güncel yamasını kullan demektir.
+
+--- LensLore.API/appsettings.json ---
+Uygulama ayarları.
+   ConnectionStrings:Default   veritabanı adresi. localhost'taki SQL Server'a
+                               Windows hesabıyla (Trusted_Connection) bağlanır,
+                               veritabanının adı LensLore'dur.
+                               TrustServerCertificate, yerel sunucunun kendi
+                               imzaladığı sertifikayı kabul eder
+   Jwt:Key                     bilerek BOŞ. Gerçek anahtar repoya girmesin diye
+                               user-secrets ile verilir
+   Jwt:Issuer / Audience       token'ı kimin ürettiği ve kimin için üretildiği
+   Jwt:ExpiresInDays           token'ın kaç gün geçerli olduğu (30)
+   Logging                     hangi önemdeki logların yazılacağı
+   AllowedHosts                "*": her alan adından gelen istek kabul edilir
+
+--- LensLore.API/Properties/launchSettings.json ---
+Yalnızca "dotnet run" ile geliştirme yaparken geçerlidir.
+   applicationUrl  http://0.0.0.0:5000. 0.0.0.0, yalnızca bu bilgisayardan değil
+                   aynı ağdaki telefondan da erişilebilmesini sağlar
+   ASPNETCORE_ENVIRONMENT = Development  geliştirme modu; user-secrets de bu
+                   modda okunur
+
+
+================================================================================
+4. PROGRAM.CS (BAŞLANGIÇ NOKTASI)
+================================================================================
+
+Uygulama açıldığında ilk çalışan dosya.
+
+CultureInfo satırları
+   Sayıların nasıl okunacağını sabitler. Türkçe Windows'ta nokta binlik ayracı
+   sayılır; bu satırlar olmasa mobilden gelen "41.01" enlemi 4101 okunurdu.
+
+WebApplication.CreateBuilder(args)
+   Ayarları (appsettings, user-secrets, ortam değişkenleri) yükler.
+
+builder.Services.AddDatabase(...)...
+   Uygulamanın parçalarını kaydeder. Ayrıntıları 6. bölümde.
+
+app.Use... satırları
+   Her isteğin sırayla geçtiği katmanlar. Sıra önemlidir:
+   UseExceptionHandler   en dışta durur, sonraki katmanlardaki hataları yakalar
+   UseStaticFiles        wwwroot içindeki dosyaları sunar (/uploads/resim.jpg)
+   UseAuthentication     "bu kullanıcı kim?" - token'ı okur
+   UseAuthorization      "buna izni var mı?" - [Authorize] kuralını uygular
+   MapControllers        isteği uygun controller metoduna yönlendirir
+
+app.Run()
+   Sunucuyu başlatır ve istekleri dinler.
+
+
+================================================================================
+5. OPTIONS
+================================================================================
+
+--- Options/JwtOptions.cs ---
+appsettings.json'daki "Jwt" bölümünün C# karşılığı. Ayarları metin anahtarlarıyla
+aramak yerine jwt.Key gibi güvenli biçimde okumayı sağlar.
+   SectionName      ayar dosyasındaki bölümün adı
+   [Required]       değerin boş olamayacağını belirtir
+   [MinLength(32)]  kısa ve zayıf bir imza anahtarını engeller
+   [Range(1, 365)]  geçerlilik süresini makul sınırda tutar
+Kurallar uygulama açılırken kontrol edilir. Anahtar tanımlı değilse uygulama hiç
+başlamaz ve ne yapılması gerektiğini yazar.
+
+
+================================================================================
+6. EXTENSIONS
+================================================================================
+
+--- Extensions/ServiceCollectionExtensions.cs ---
+Program.cs kısa kalsın diye kurulum kodları burada dört metoda ayrılmıştır.
+
+AddDatabase
+   AppDbContext'i kaydeder, MSSQL'e "Default" bağlantısıyla bağlanmasını söyler.
+
+AddJwtAuthentication
+   - JwtOptions'ı ayar dosyasına bağlar. ValidateOnStart kuralların açılışta
+     denetlenmesini sağlar.
+   - AddJwtBearer, "Authorization: Bearer ..." başlığını okuyan sistemi açar.
+   - TokenValidationParameters bir token'ın hangi koşullarda geçerli sayılacağını
+     belirler: üreten doğru mu, hedef doğru mu, süresi dolmuş mu, imza bizim
+     anahtarımızla mı atılmış.
+   - MapInboundClaims = false: .NET bazı alan adlarını kendiliğinden değiştirir.
+     Kapatılınca token'daki "id" alanı "id" olarak kalır.
+
+AddApplicationServices
+   Hangi arayüz istendiğinde hangi sınıfın verileceğini tanımlar.
+   AddSingleton   uygulama boyunca tek nesne. Durum tutmayan şifreleyici ve
+                  görsel deposu için uygundur
+   AddScoped      her istek için yeni nesne. Veritabanı kullanan servisler böyle
+                  olmalıdır, çünkü DbContext de istek başına oluşturulur
+
+AddApi
+   - Hata yakalayıcıyı (GlobalExceptionHandler) ve controller'ları kaydeder.
+   - InvalidModelStateResponseFactory: DTO kuralları sağlanmadığında dönecek
+     yanıtı belirler. Mobil uygulama hata metnini "message" alanından okuduğu
+     için ilk hata mesajı { "message": "..." } olarak gönderilir.
+
+--- Extensions/ClaimsPrincipalExtensions.cs ---
+Controller'larda token'dan kullanıcı Id'si okumayı kolaylaştırır.
+   FindUserId   Id'yi döner, giriş yapılmamışsa null. Girişin isteğe bağlı olduğu
+                yerlerde kullanılır (ör. gönderi listesi)
+   GetUserId    Id'yi kesin döner, yoksa hata fırlatır. [Authorize] ile korunan
+                metotlarda kullanılır
+"this ClaimsPrincipal principal" yazımı bunları eklenti metodu yapar; bu sayede
+User.GetUserId() biçiminde çağrılabilirler.
+
+
+================================================================================
+7. MIDDLEWARE
+================================================================================
+
+--- Middleware/ApiException.cs ---
+Beklenen, kullanıcıya gösterilebilecek hatalar için özel hata sınıfı. Bir HTTP
+durum kodu ve bir mesaj taşır. Hazır metotları:
+   BadRequest    400  istek hatalı (ör. görsel çok büyük)
+   Unauthorized  401  kimlik doğrulanamadı (ör. şifre yanlış)
+   Forbidden     403  kullanıcı belli ama yetkisi yok (başkasının gönderisi)
+   NotFound      404  kayıt yok
+   Conflict      409  çakışma (ör. e-posta zaten kayıtlı)
+Servisler "throw ApiException.NotFound(...)" yazarak işlemi orada keser.
+
+--- Middleware/GlobalExceptionHandler.cs ---
+Uygulamadaki tüm hataların toplandığı yer. Bu sayede her controller'a try/catch
+yazmak gerekmez. TryHandleAsync hatanın türüne bakar:
+   ApiException             kendi kodu ve mesajıyla döner
+   BadHttpRequestException  bozuk istek, "Geçersiz istek."
+   SqlException 2601/2627   benzersizlik kuralı ihlali. İki kişi aynı anda aynı
+                            kullanıcı adını alırsa kod kontrolü ikisini de
+                            geçirebilir; veritabanı birini reddeder, 409 döner
+   diğer her şey            500, "Beklenmeyen bir hata oluştu."
+500 ve üzerindeki hataların ayrıntısı sunucu loguna yazılır. Kullanıcıya
+gösterilmez, çünkü teknik ayrıntılar güvenlik açısından sızdırılmamalıdır.
+
+
+================================================================================
+8. ENTITIES (VERİTABANI MODELLERİ)
+================================================================================
+
+Her sınıf bir tabloya, her özellik bir sütuna karşılık gelir.
+
+Tüm tarihler DateTimeOffset türündedir. Saat dilimi bilgisini de taşıdığı için
+telefon tarihi doğru yerel saate çevirir.
+
+--- Entities/User.cs ---  (Users tablosu)
+   Id                         Guid, rastgele benzersiz kimlik. Sıralı sayı
+                              olmadığı için tahmin edilemez
+   Username, Email            giriş bilgileri, ikisi de benzersizdir
+   PasswordHash               şifrenin kendisi DEĞİL, geri döndürülemeyen özeti
+   DisplayName ... Twitter    profilde gösterilen isteğe bağlı bilgiler
+   ProfilePhotoUrl            profil fotoğrafının adresi
+   CoverPhotoUrl              kapak fotoğrafının adresi
+   CreatedAt                  kayıt tarihi
+İlişkiler (sütun değildir, bağlı kayıtlara ulaşmayı sağlar):
+   Posts                      kullanıcının gönderileri
+   Followers                  onu takip edenler
+   Following                  onun takip ettikleri
+
+--- Entities/Post.cs ---  (Posts tablosu)
+   Id                         otomatik artan sayı
+   UserId / User              sahibinin Id'si / sahibinin kendisi
+   Title, City, Category,
+   Description                zorunlu bilgiler
+   Location                   mekan adı
+   Latitude, Longitude        haritadaki konum
+   ImageUrl                   görselin adresi. Taslaklarda boş olabilir
+   PhotographerTip            fotoğrafçının ipucu
+   DeviceType ... Iso         çekim bilgileri
+   IsDraft                    taslak mı, yayında mı
+   Likes, SavedPosts          gönderinin beğenileri ve kaydedilmeleri
+
+--- Entities/Like.cs ---  (Likes tablosu)
+Hangi kullanıcının hangi gönderiyi beğendiğini tutar. Kullanıcı ile gönderi
+arasındaki "çoktan çoğa" ilişkinin ara tablosudur.
+
+--- Entities/Follow.cs ---  (Follows tablosu)
+Kimin kimi takip ettiğini tutar.
+   FollowerId / Follower      takip EDEN kullanıcı
+   FollowedId / Followed      takip EDİLEN kullanıcı
+   CreatedAt                  takibin başladığı zaman
+İki alan da Users tablosunu gösterir. Örnek: Ali, Ayşe'yi takip ederse
+FollowerId = Ali, FollowedId = Ayşe olan bir satır eklenir. Ayşe de Ali'yi takip
+ederse bu ayrı bir satırdır.
+
+--- Entities/SavedPost.cs ---  (SavedPosts tablosu)
+Kullanıcının kaydettiği gönderiler.
+   Tag       gezinin durumu. Yeni kayıtta "PLANLANAN" olur
+   SavedAt   kaydedilme zamanı
+SavedPostTags sınıfı geçerli etiketleri tek yerde toplar: PLANLANAN, AI ROUTE,
+TAMAMLANDI. IsValid metodu bunların dışındaki değerleri ayırt eder.
+
+
+================================================================================
+9. DATA (VERİTABANI)
+================================================================================
+
+--- Data/AppDbContext.cs ---
+Kodun veritabanına açılan kapısı.
+   DbSet<...>        her biri bir tabloyu temsil eder. db.Posts.Where(...) gibi
+                     yazılan sorgular SQL'e çevrilir
+   OnModelCreating   Configurations klasöründeki tüm ayar sınıflarını otomatik
+                     bulup uygular. Yeni ayar dosyası eklenince burayı
+                     değiştirmek gerekmez
+
+--- Data/Configurations/UserConfiguration.cs ---
+Users tablosunun ayarları.
+   HasMaxLength          sütun uzunlukları
+   HasIndex().IsUnique() aynı kullanıcı adı veya e-postanın ikinci kez
+                         eklenmesini veritabanı düzeyinde engeller
+
+--- Data/Configurations/PostConfiguration.cs ---
+Posts tablosunun ayarları.
+   HasMaxLength          sütun uzunlukları
+   HasIndex              City, Category ve CreatedAt için dizin. Filtreleme ve
+                         sıralamayı hızlandırır
+   OnDelete(Cascade)     kullanıcı silinirse gönderileri de silinir
+
+--- Data/Configurations/RelationConfigurations.cs ---
+Üç ara tablonun ayarları: Like, SavedPost, Follow.
+   HasKey(x => new { ..., ... })
+      İki sütunlu birincil anahtar. Aynı kişi aynı gönderiyi iki kez beğenemez,
+      aynı kişiyi iki kez takip edemez.
+   OnDelete(Cascade)
+      Gönderi silinince beğenileri ve kaydedilmeleri de silinir.
+   OnDelete(Restrict)
+      Kullanıcı tarafında otomatik silme yapılmaz. SQL Server, aynı satıra iki
+      farklı yoldan ulaşan otomatik silmeye izin vermez.
+      SONUÇ: ileride hesap silme eklenirse kullanıcının beğenileri, kayıtları ve
+      takipleri önce kodla silinmelidir.
+
+--- Data/Migrations/ ---
+Veritabanı şemasının sürüm geçmişi. Bu dosyaları EF Core üretir; elle
+değiştirilmesi genellikle gerekmez.
+
+   20261215153533_InitialCreate.cs
+      Up      beş tabloyu, ilişkileri ve dizinleri oluşturur
+      Down    bu işlemi geri alır, tabloları siler
+   20261215153533_InitialCreate.Designer.cs
+      Bu migration anındaki modelin kopyası
+   AppDbContextModelSnapshot.cs
+      Modelin en güncel hâli. Yeni migration oluşturulurken entity'ler bununla
+      karşılaştırılıp yalnızca fark üretilir
+
+   "dotnet ef database update" komutu, henüz uygulanmamış migration'ları
+   çalıştırır. Hangilerinin uygulandığı veritabanındaki __EFMigrationsHistory
+   tablosunda tutulur.
+
+
+================================================================================
+10. DTOS (İSTEK VE YANIT MODELLERİ)
+================================================================================
+
+Entity'ler doğrudan dışarı verilmez. Verilseydi PasswordHash gibi gizli alanlar
+sızabilir, kullanıcı da değiştirmemesi gereken alanları gönderebilirdi.
+
+"Request" ile bitenler gelen, "Response" ile bitenler giden veridir. Üzerlerindeki
+kurallar controller çalışmadan önce denetlenir; uymayan istek 400 alır:
+   [Required]           boş olamaz
+   [StringLength]       uzunluk sınırı
+   [EmailAddress]       e-posta biçimi
+   [RegularExpression]  belirli bir kalıba uyma
+   [Range]              sayı aralığı
+
+--- DTOs/Auth/AuthDtos.cs ---
+   RegisterRequest   kayıt bilgileri. Kullanıcı adı 3-50 karakterdir ve @
+                     içeremez; böylece biri kullanıcı adı olarak başkasının
+                     e-postasını alamaz. Şifre 8-128 karakterdir
+   LoginRequest      kullanıcı adı veya e-posta ile şifre
+   LoginResponse     başarılı girişte dönen token
+   MessageResponse   yalnızca bilgi mesajı taşıyan yanıt
+
+--- DTOs/Posts/PostDtos.cs ---
+   CreatePostRequest   yeni gönderi formu. Görsel içerdiği için JSON değil form
+                       verisi olarak gelir; IFormFile yüklenen dosyayı temsil
+                       eder. Mobil uygulama UserId de gönderir ama burada yer
+                       almaz: sahibi token'dan belirlenir, aksi hâlde biri
+                       başkası adına gönderi paylaşabilirdi.
+                       [FromForm(Name = "Latidude")] mobil taraftaki yazım
+                       hatasıyla uyum içindir. Mobilde düzeltilirse bu satır da
+                       aynı anda kaldırılmalıdır
+   UpdatePostRequest   düzenlenebilen alanlar: başlık, kategori, açıklama, ipucu
+   PostQuery           listeleme filtreleri: şehir, kategori, hariç tutulacak Id
+   PostResponse        mobil uygulamaya dönen gönderi. Veritabanında sütun olarak
+                       bulunmayan LikeCount (beğeni sayısı) ve LikedByCurrentUser
+                       (isteği yapan beğenmiş mi) alanlarını da içerir
+   CreatePostResponse  yeni gönderinin Id'si ve bilgi mesajı
+   LikeResponse        beğeninin son durumu ve güncel sayı
+
+--- DTOs/Users/UserDtos.cs ---
+   UpdateProfileRequest  profil düzenleme formu
+   UserProfileResponse   profil ekranının verisi. Takipçi ve takip sayıları ile
+                         isteği yapanın bu kişiyi takip edip etmediğini içerir.
+                         E-posta bilerek yoktur, çünkü profilleri herkes görebilir
+   UserSummaryResponse   arama sonuçlarındaki kısa kullanıcı bilgisi
+   FollowResponse        takibin son durumu ve güncel takipçi sayısı
+   ImageUploadResponse   yüklenen görselin adresi
+
+--- DTOs/SavedPosts/SavedPostDtos.cs ---
+   UpdateSavedPostRequest  yeni etiket
+   SavedPostResponse       kayıtlı gönderinin özeti: Id, başlık, şehir, görsel,
+                           etiket, kaydedilme zamanı
+
+
+================================================================================
+11. SERVICES/INTERFACES (SERVİS SÖZLEŞMELERİ)
+================================================================================
+
+Arayüzler bir servisin NE yaptığını söyler, NASIL yaptığını söylemez.
+Controller'lar sınıfa değil arayüze bağlıdır. Yararı: görseller ileride
+Cloudinary'de saklanmak istenirse IImageStorage'ı uygulayan yeni bir sınıf yazıp
+kaydını değiştirmek yeterlidir. Testlerde de sahte servis kullanılabilir.
+
+   IAuthService        kayıt ve giriş
+   IPostService        gönderi işlemleri ve beğeni
+   IUserService        profil, arama ve takip
+   ISavedPostService   kaydedilen gönderiler
+   IImageStorage       görsel kaydetme ve silme
+
+
+================================================================================
+12. SERVICES (İŞ MANTIĞI)
+================================================================================
+
+--- Services/AuthService.cs ---
+RegisterAsync
+   1. Boşlukları temizler, e-postayı küçük harfe çevirir. Böylece A@x.com ile
+      a@x.com aynı hesap sayılır.
+   2. E-posta veya kullanıcı adı kayıtlıysa 409 hatası verir.
+   3. Şifreyi HashPassword ile özetler ve kullanıcıyı kaydeder. Görünen ad
+      başlangıçta kullanıcı adıyla aynıdır.
+LoginAsync
+   1. Kullanıcıyı, kullanıcı adı veya e-postayla arar.
+   2. VerifyHashedPassword ile girilen şifreyi kayıtlı özetle karşılaştırır.
+   3. Kullanıcı yoksa da şifre yanlışsa da AYNI mesajı verir; mesajdan bir
+      hesabın var olup olmadığı anlaşılmaz.
+   4. Başarılıysa token döner.
+GenerateJwtToken
+   Token'a "id" ve "username" yazar, son kullanma tarihini ekler ve gizli
+   anahtarla imzalar. Bu iki adı mobildeki utils/auth.ts okuduğu için
+   değiştirilmemelidir.
+
+--- Services/LocalImageStorage.cs ---
+Görselleri sunucunun diskinde, wwwroot/uploads içinde saklar.
+MaxBytes
+   En büyük dosya boyutu: 10 MB.
+...Signature alanları
+   JPEG, PNG ve WebP dosyalarının başında bulunan sabit baytlar.
+SaveAsync
+   1. Boş veya çok büyük dosyayı reddeder.
+   2. İlk 12 baytı okuyup gerçek türü belirler. Dosya adına güvenilmez; biri
+      zararlı bir dosyanın adını resim.jpg yapabilir.
+   3. Okuma konumunu başa alır (source.Position = 0), yoksa dosyanın başı eksik
+      kaydedilirdi.
+   4. Rastgele bir ad verir. Böylece aynı adlı dosyalar birbirini ezmez.
+   5. "/uploads/..." biçiminde göreli adres döner. Mobildeki getImageUrl bunu tam
+      adrese çevirir.
+Delete
+   Yalnızca "/uploads/" ile başlayan, yani bize ait dosyaları siler.
+   Path.GetFileName klasör bilgisini atar; başka klasördeki bir dosyanın
+   silinmesi engellenir.
+DetectExtension
+   Baştaki baytlara bakarak .jpg, .png veya .webp döner; tanımazsa null.
+
+--- Services/PostService.cs ---
+GetAllAsync
+   Yayındaki gönderileri yeniden eskiye listeler. Filtreler yalnızca
+   gönderildiyse eklenir. Sorgu ToListAsync çağrılana kadar çalışmaz, bu yüzden
+   filtreler tek bir SQL sorgusunda birleşir. Sayfalama yoktur; gönderi sayısı
+   çok artarsa eklenmesi gerekir.
+GetByUserAsync
+   Bir kullanıcının gönderileri. Kendi profiline bakan taslaklarını da görür.
+GetAsync
+   Tek gönderi; yoksa 404.
+CreateAsync
+   1. Taslak değilse görsel zorunludur.
+   2. Önce görseli kaydeder, sonra veritabanına yazar.
+   3. Veritabanı hata verirse görseli siler, diskte sahipsiz dosya kalmaz.
+UpdateAsync
+   Yalnızca sahibi düzenleyebilir.
+DeleteAsync
+   Yalnızca sahibi silebilir. Kayıt silindikten sonra görsel dosyası da silinir.
+ToggleLikeAsync
+   Önce beğeniyi silmeyi dener. Silinen satır yoksa beğeni yokmuş demektir ve
+   eklenir. Aynı uç nokta bu yüzden hem beğenme hem beğeniyi kaldırma yapar.
+VisibleTo
+   "Taslağı yalnızca sahibi görür" kuralı tek yerde durur, diğer metotlar bunu
+   kullanır.
+GetOwnedAsync
+   Gönderiyi getirir; yoksa 404, başkasına aitse 403.
+ToResponse
+   Post'u PostResponse'a çeviren ifade. Expression olduğu için SQL'e çevrilir:
+   yalnızca gereken sütunlar okunur, beğeni sayısı veritabanında hesaplanır.
+
+--- Services/UserService.cs ---
+GetProfileAsync
+   Profili takipçi sayıları ve takip durumuyla getirir; yoksa 404.
+SearchAsync
+   Aranan metni kullanıcı adında ve görünen adda arar. En fazla 20 sonuç döner
+   (SearchLimit).
+UpdateProfileAsync
+   1. Fotoğraf adreslerini denetler.
+   2. Kullanıcı adı başkasındaysa 409 verir.
+   3. Bütün alanları gelen değerlerle değiştirir. Gönderilmeyen isteğe bağlı alan
+      boşaltılır, bu yüzden istemci formun tamamını göndermelidir.
+   Not: fotoğraf değişince eski dosya diskten silinmez.
+ToggleFollowAsync
+   Beğeniyle aynı mantık: varsa kaldırır, yoksa ekler. Kişinin kendini takip
+   etmesini engeller.
+EnsureServableUrl
+   Fotoğraf adresinin http, https veya /uploads/ ile başlamasını şart koşar.
+   "file:///..." gibi telefona özel yollar reddedilir, çünkü bunları başka
+   hiçbir cihaz açamaz.
+
+--- Services/SavedPostService.cs ---
+GetAllAsync
+   Kullanıcının kayıtlarını yeniden eskiye listeler, istenirse etikete göre
+   süzer. Başlık, şehir ve görsel bağlı gönderiden alınır.
+SaveAsync
+   Gönderiyi kaydeder. Zaten kayıtlıysa hata vermeden çıkar.
+UpdateTagAsync
+   Etiketi değiştirir (ör. geziyi TAMAMLANDI yapmak). Tanımsız etiketi reddeder.
+RemoveAsync
+   Kaydı siler. Kayıt yoksa da hata vermez.
+
+
+================================================================================
+13. CONTROLLERS (UÇ NOKTALAR)
+================================================================================
+
+Controller'lar bilerek incedir: isteği alır, kullanıcı Id'sini okur, servisi
+çağırır. Kurallar servislerdedir.
+
+Ortak işaretler:
+   [ApiController]      DTO kurallarını otomatik denetler
+   [Route("...")]       adresin ortak başlangıcı
+   [HttpGet/Post/...]   hangi HTTP yöntemine yanıt verileceği
+   [Authorize]          giriş zorunlu
+   {id:int}, {id:guid}  adresteki değerin türü. Uymayan adres 404 alır
+   [FromForm]           veri formdan gelir
+   [FromQuery]          veri adresteki ?ad=değer kısmından gelir
+   NoContent()          204: işlem başarılı, dönecek veri yok
+
+--- Controllers/AuthController.cs ---
+   Register, Login. Girişten önce kullanıldığı için [Authorize] yoktur.
+
+--- Controllers/PostsController.cs ---
+   GetAll, GetByUser, Get     herkese açık. Token varsa LikedByCurrentUser doğru
+                              hesaplanır
+   Create, Update, Delete,
+   ToggleLike                 giriş ister
+
+--- Controllers/UsersController.cs ---
+   GetMe, UpdateMe            giriş yapan kullanıcının kendi profili
+   UploadImage                profil veya kapak görselini yükler ve adresini döner.
+                              Profili değiştirmez; dönen adres ayrıca UpdateMe
+                              ile kaydedilmelidir
+   Search, Get                herkese açık
+   ToggleFollow               giriş ister
+
+--- Controllers/SavedPostsController.cs ---
+   GetAll, Save, UpdateTag, Remove. [Authorize] sınıfın üzerindedir, yani hepsi
+   giriş ister. Herkes yalnızca kendi kayıtlarına ulaşır.
+
+
+================================================================================
+14. DİĞER KLASÖRLER
+================================================================================
+
+LensLore.API/wwwroot/uploads/   yüklenen görseller. İçindeki dosyalara adresle
+                                doğrudan erişilir
+LensLore.API.Tests/             otomatik testler için ayrıldı, şu an boş
+.gitkeep dosyaları              boş dosyalardır. Git boş klasörleri saklamadığı
+                                için klasörü repoda tutar
+bin/ ve obj/                    derleme çıktıları. Silinebilir, yeniden oluşur
+
+
+================================================================================
+15. UÇ NOKTA ÖZETİ
+================================================================================
+
+Tüm adresler /api/v1 ile başlar.
+
+YÖNTEM  ADRES                     GİRİŞ   AÇIKLAMA
+------  ------------------------  ------  ------------------------------------
+POST    /auth/register            hayır   kayıt ol
+POST    /auth/login               hayır   giriş yap, token al
+GET     /posts                    hayır   gönderileri listele
+                                          (?city= &category= &excludeId=)
+GET     /posts/{id}               hayır   tek gönderi
+GET     /posts/user/{userId}      hayır   bir kullanıcının gönderileri
+POST    /posts/create             evet    gönderi veya taslak oluştur
+PUT     /posts/{id}               evet    kendi gönderini düzenle
+DELETE  /posts/{id}               evet    kendi gönderini sil
+POST    /posts/{id}/like          evet    beğen / beğeniyi kaldır
+GET     /users/me                 evet    kendi profilin
+PUT     /users/me                 evet    profilini güncelle
+POST    /users/me/images          evet    profil/kapak görseli yükle
+GET     /users/search?q=          hayır   kullanıcı ara
+GET     /users/{id}               hayır   bir kullanıcının profili
+POST    /users/{id}/follow        evet    takip et / takibi bırak
+GET     /savedposts               evet    kaydedilenler (?tag=)
+POST    /savedposts/{postId}      evet    gönderiyi kaydet
+PATCH   /savedposts/{postId}      evet    etiketini değiştir
+DELETE  /savedposts/{postId}      evet    kaydı kaldır
+
+
+================================================================================
+16. YENİ BİR ÖZELLİK EKLERKEN İZLENECEK SIRA
+================================================================================
+
+Örnek: gönderilere yorum eklemek
+
+   1. Entities/Comment.cs                  tablonun modeli
+   2. Data/AppDbContext.cs                 DbSet<Comment> satırı
+   3. Data/Configurations/                 uzunluk, ilişki ve silme kuralları
+   4. dotnet ef migrations add AddComments --output-dir Data/Migrations
+      dotnet ef database update            tabloyu oluştur
+   5. DTOs/Comments/                       istek ve yanıt modelleri
+   6. Services/Interfaces/ICommentService  sözleşme
+      Services/CommentService              iş mantığı
+   7. Extensions/ServiceCollectionExtensions.cs
+                                           AddScoped ile servisi kaydet
+   8. Controllers/CommentsController.cs    uç noktalar
