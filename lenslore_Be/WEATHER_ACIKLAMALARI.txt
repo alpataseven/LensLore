@@ -45,7 +45,7 @@ yoktur.
 2. DOSYALAR VE GÖREVLERİ
 ================================================================================
 
-Yollar backend/LensLore.API klasörüne göredir.
+Yollar lenslore_Be/LensLore.API klasörüne göredir.
 
 Yeni dosyalar:
 

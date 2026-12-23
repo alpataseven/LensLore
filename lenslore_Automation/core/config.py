@@ -2,7 +2,7 @@
 
 Öncelik sırası:
   1. Gauge ortam dosyaları (env/<ortam>/*.properties) -> ortam değişkeni olarak gelir
-  2. automation/.env dosyası (gizli bilgiler: kullanıcı adı, şifre vb.)
+  2. lenslore_Automation/.env dosyası (gizli bilgiler: kullanıcı adı, şifre vb.)
   3. Buradaki varsayılanlar
 """
 import os

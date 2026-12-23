@@ -25,7 +25,7 @@ her istek bir sonrakinin verisini hazırlar.
 1. POSTMAN HAZIRLIĞI
 --------------------------------------------------------------------------------
 
-1) Backend'i başlat (backend/LensLore.API klasöründe): dotnet run
+1) Backend'i başlat (lenslore_Be/LensLore.API klasöründe): dotnet run
 2) Postman'de bir Collection oluştur, Variables sekmesine şunları ekle:
 
       baseUrl      = http://localhost:5000/api/v1

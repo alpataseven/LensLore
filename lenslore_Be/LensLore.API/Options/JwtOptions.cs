@@ -6,7 +6,7 @@ public class JwtOptions
 {
     public const string SectionName = "Jwt";
 
-    [Required(ErrorMessage = "Jwt:Key tanımlı değil. backend/README.md içindeki user-secrets adımına bakın.")]
+    [Required(ErrorMessage = "Jwt:Key tanımlı değil. lenslore_Be/README.md içindeki user-secrets adımına bakın.")]
     [MinLength(32, ErrorMessage = "Jwt:Key en az 32 karakter olmalı.")]
     public string Key { get; set; } = "";
 

@@ -7,7 +7,7 @@ Tags: mobile, login
 - Emülatör/cihaz bağlı olmalı ("adb devices" ile görünmeli)
 - Uygulama cihazda kurulu olmalı veya .env'de APP_PATH verilmeli
 - Backend, uygulamanın EXPO_PUBLIC_API_URL adresinden erişilebilir olmalı
-- automation/.env içindeki TEST_USERNAME / TEST_PASSWORD backend'de kayıtlı olmalı
+- lenslore_Automation/.env içindeki TEST_USERNAME / TEST_PASSWORD backend'de kayıtlı olmalı
 
 ## Kayıtlı kullanıcı başarıyla giriş yapar
 Tags: smoke

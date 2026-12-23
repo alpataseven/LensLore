@@ -15,7 +15,7 @@ def login_screen_should_be_open():
 @step("Test kullanıcısı ile mobil uygulamaya giriş yapılır")
 def login_with_test_user():
     if not Config.TEST_USERNAME or not Config.TEST_PASSWORD:
-        raise RuntimeError("automation/.env içinde TEST_USERNAME ve TEST_PASSWORD tanımlı olmalı")
+        raise RuntimeError("lenslore_Automation/.env içinde TEST_USERNAME ve TEST_PASSWORD tanımlı olmalı")
     LoginPage(context.driver()).login(Config.TEST_USERNAME, Config.TEST_PASSWORD)
 
 

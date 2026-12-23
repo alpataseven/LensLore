@@ -100,18 +100,18 @@ JWT (JSON Web Token)
 3. ÇÖZÜM VE AYAR DOSYALARI
 ================================================================================
 
---- backend/LensLore.slnx ---
+--- lenslore_Be/LensLore.slnx ---
 Çözüm (solution) dosyası. Hangi projelerin birlikte açılacağını belirtir.
 Visual Studio veya Rider ile bu dosya açılır. Şu an tek proje içerir.
 
---- backend/.gitignore ---
+--- lenslore_Be/.gitignore ---
 Git'e eklenmemesi gerekenleri listeler:
    bin/, obj/                derleme çıktıları, her derlemede yeniden oluşur
    .vs/, *.user              kişisel editör ayarları
    wwwroot/uploads/*         kullanıcıların yüklediği görseller
    !.../uploads/.gitkeep     istisna: klasörün kendisi repoda kalsın diye
 
---- backend/README.md ---
+--- lenslore_Be/README.md ---
 Projeyi ilk kez kuracak kişinin çalıştıracağı komutları içerir.
 
 --- LensLore.API/LensLore.API.csproj ---

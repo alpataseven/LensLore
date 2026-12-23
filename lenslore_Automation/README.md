@@ -8,7 +8,7 @@ Gauge (BDD) + Python ile yazılmış test çatısı.
 ## Kurulum (bir kez)
 
 ```powershell
-cd automation
+cd lenslore_Automation
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env      # sonra .env içini doldur
@@ -23,7 +23,7 @@ Makinede bunlar da kurulu olmalı:
 ## Çalıştırma
 
 ```powershell
-cd automation
+cd lenslore_Automation
 
 gauge run specs                       # hepsi
 gauge run specs/api                   # sadece API
@@ -38,7 +38,7 @@ gauge run -p specs/api                # paralel
 Backend çalışıyor olmalı:
 
 ```powershell
-cd backend/LensLore.API
+cd lenslore_Be/LensLore.API
 dotnet run
 ```
 

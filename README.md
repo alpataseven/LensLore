@@ -31,11 +31,25 @@ Uygulamanın tamamında hakim olan "Warm Premium" koyu tema (#0D0906 ve #F06418)
 ## 🛠️ Teknoloji Yığını
 
 - **Frontend:** React Native & Expo (Expo Router)
-- **Backend:** ASP.NET Core Web API, JWT kimlik doğrulama (`backend/` altında, geliştirme aşamasında)
+- **Backend:** ASP.NET Core Web API, JWT kimlik doğrulama (`lenslore_Be/` altında, geliştirme aşamasında)
+- **Test Otomasyonu:** Gauge (BDD) + Python, Playwright (API), Appium (mobil) (`lenslore_Automation/` altında)
 - **Yapay Zeka:** Google Gemini AI (Generative AI SDK)
 - **Stil & İkon:** Vanilla CSS & Lucide React Native
 - **Harita & Konum:** React Native Maps & Expo Location
 - **Build Sistemi:** EAS (Expo Application Services)
+
+---
+
+## 📁 Proje Yapısı
+
+```
+lenslore/
+├── lenslore_App/          # Mobil uygulama (React Native + Expo)
+├── lenslore_Be/           # Backend (ASP.NET Core Web API) — kurulum: lenslore_Be/README.md
+└── lenslore_Automation/   # Test otomasyonu — kurulum: lenslore_Automation/README.md
+```
+
+Aşağıdaki adımlar mobil uygulama içindir ve `lenslore_App` klasöründe çalıştırılır.
 
 ---
 
@@ -44,7 +58,7 @@ Uygulamanın tamamında hakim olan "Warm Premium" koyu tema (#0D0906 ve #F06418)
 ### 1. Depoyu Klonlayın
 ```bash
 git clone https://github.com/kullanici/lenslore.git
-cd lenslore
+cd lenslore/lenslore_App
 ```
 
 ### 2. Bağımlılıkları Yükleyin
