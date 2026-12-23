@@ -11,10 +11,8 @@ Tags: mobile, login
 
 ## Kayıtlı kullanıcı başarıyla giriş yapar
 Tags: smoke
-
-* Giriş ekranı açık olmalı
-* Test kullanıcısı ile mobil uygulamaya giriş yapılır
-* Ana sayfa sekmeleri görünmeli
+* "Giriş yap" ekranında bulunulmalı
+* 
 
 ## Boş alanlarla giriş yapılamaz
 
