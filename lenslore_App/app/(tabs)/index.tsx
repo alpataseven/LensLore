@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Bookmark, Clock, Heart, MapPin, Mountain, Search, Sparkles, User } from 'lucide-react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Modal, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import apiClient, { getImageUrl } from '../../apiClient';
 import { getCurrentUserId } from '../../utils/auth';
@@ -38,14 +38,12 @@ export default function HomeScreen() {
   const [savedPostIds, setSavedPostIds] = useState<number[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  // 🤖 AI State'leri
   const [aiQuery, setAiQuery] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState<any>(null);
   const [aiModalVisible, setAiModalVisible] = useState(false);
   const [showRouteMap, setShowRouteMap] = useState(false);
 
-  // 🔍 Kullanıcı Arama State'leri
   const [searchUserModalVisible, setSearchUserModalVisible] = useState(false);
   const [userSearchText, setUserSearchText] = useState("");
   const [userSearchResults, setUserSearchResults] = useState<any[]>([]);
@@ -209,7 +207,7 @@ export default function HomeScreen() {
             <View style={styles.headerContainer}>
               {/* Başlık */}
               <View style={styles.topRow}>
-                <Text style={styles.appTitle}>LensLore</Text>
+                <Text testID="home-app-title" style={styles.appTitle}>LensLore</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <TouchableOpacity
                     style={[styles.aiSendBtn, { marginRight: 10, backgroundColor: '#2A1B14' }]}
@@ -218,6 +216,7 @@ export default function HomeScreen() {
                     <Search size={16} color="#fff" />
                   </TouchableOpacity>
                   <TouchableOpacity
+                    testID="home-ask-ai-button"
                     style={styles.aiSendBtn}
                     onPress={handleAskAI}
                     disabled={aiLoading}
