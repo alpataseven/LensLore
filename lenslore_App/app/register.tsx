@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
-import apiClient from '../apiClient'; // .js uzantısını TSX standardına uygun olarak kaldırdık
 import { ArrowRight, ChevronLeft, Lock, Mail, User } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,6 +13,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import apiClient from '../apiClient'; // .js uzantısını TSX standardına uygun olarak kaldırdık
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function RegisterScreen() {
       Alert.alert("Başarılı!", response.data.message || "Kayıt işlemi başarıyla tamamlandı.");
       router.back(); 
 
-    } catch (error: any) { // TSX tip tanımlamasını koruduk
+    } catch (error: any) {
       console.log("Kayıt Hatası:", error);
       if (error.response && error.response.data && error.response.data.message) {
         Alert.alert("Hata", error.response.data.message);
@@ -60,14 +60,14 @@ export default function RegisterScreen() {
       <StatusBar barStyle="light-content" />
 
       {/* Geri Dön Butonu */}
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+      <TouchableOpacity testID="register-back-button" style={styles.backButton} onPress={() => router.back()}>
         <ChevronLeft size={32} color="white" />
       </TouchableOpacity>
 
       {/* 1. Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Aramıza Katıl </Text>
-        <Text style={styles.subtitle}>Saniyeler içinde hesabını oluştur.</Text>
+        <Text testID="register-title" style={styles.title}>Aramıza Katıl </Text>
+        <Text testID="register-subtitle" style={styles.subtitle}>Saniyeler içinde hesabını oluştur.</Text>
       </View>
 
       {/* 2. Form Alanı */}
@@ -77,6 +77,7 @@ export default function RegisterScreen() {
         <View style={styles.inputContainer}>
           <User size={20} color="#64748b" style={styles.icon} />
           <TextInput
+            testID="register-username-input"
             placeholder="Kullanıcı Adı"
             placeholderTextColor="#94A3B8"
             style={styles.input}
@@ -90,6 +91,7 @@ export default function RegisterScreen() {
         <View style={styles.inputContainer}>
           <Mail size={20} color="#94a3b8" style={styles.icon} />
           <TextInput
+            testID="register-email-input"
             placeholder="E-posta Adresi"
             placeholderTextColor="#94A3B8"
             style={styles.input}
@@ -104,6 +106,7 @@ export default function RegisterScreen() {
         <View style={styles.inputContainer}>
           <Lock size={20} color="#94a3b8" style={styles.icon} />
           <TextInput
+            testID="register-password-input"
             placeholder="Şifre"
             placeholderTextColor="#94A3B8"
             style={styles.input}
@@ -115,6 +118,7 @@ export default function RegisterScreen() {
 
         {/* Kayıt Ol Butonu */}
         <TouchableOpacity
+          testID="register-submit-button"
           style={styles.registerButton}
           onPress={handleRegister}
           disabled={loading}
@@ -132,7 +136,7 @@ export default function RegisterScreen() {
         {/* Zaten Üye misin? */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>Zaten hesabın var mı? </Text>
-          <TouchableOpacity onPress={() => router.back()}>
+          <TouchableOpacity testID="register-login-link" onPress={() => router.back()}>
             <Text style={styles.loginText}>Giriş Yap</Text>
           </TouchableOpacity>
         </View>

@@ -1,6 +1,5 @@
-import { useRouter } from 'expo-router';
-import apiClient from '../apiClient.js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 import { ArrowRight, Camera, Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
 import { useState } from "react";
 import {
@@ -15,6 +14,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import apiClient from '../apiClient.js';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -67,7 +67,7 @@ export default function LoginScreen() {
         <View style={styles.logoContainer}>
           <Camera size={40} color="#F06418" />
         </View>
-        <Text style={styles.title}>Tekrar Hoşgeldin!</Text>
+        <Text testID="login-title" style={styles.title}>Tekrar Hoşgeldin!</Text>
         <Text style={styles.subtitle}>LensLore ile keşfetmeye devam et.</Text>
       </View>
 
@@ -78,13 +78,13 @@ export default function LoginScreen() {
         <View style={styles.inputContainer}>
           <Mail size={20} color="#64748b" style={styles.icon} />
           <TextInput
-            placeholder="E-posta veya Kullanıcı Adı" // UX açısından burayı da güncelledim
+            testID="login-username-input"
+            placeholder="E-posta veya Kullanıcı Adı"
             placeholderTextColor="#94A3B8"
             style={styles.input}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
-            // keyboardType="email-address" // Kullanıcı adı da girilebileceği için bunu kaldırmak daha iyi olabilir
           />
         </View>
 
@@ -92,6 +92,7 @@ export default function LoginScreen() {
         <View style={styles.inputContainer}>
           <Lock size={20} color="#64748b" style={styles.icon} />
           <TextInput
+            testID="login-password-input"
             placeholder="Şifre"
             placeholderTextColor="#94A3B8"
             style={styles.input}
@@ -99,13 +100,14 @@ export default function LoginScreen() {
             onChangeText={setPassword}
             secureTextEntry={!showPassword}
           />
-          <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+          <TouchableOpacity testID="login-password-toggle" onPress={() => setShowPassword(!showPassword)}>
             {showPassword ? <EyeOff size={20} color="#64748b" /> : <Eye size={20} color="#64748b" />}
           </TouchableOpacity>
         </View>
 
         {/* Giriş Butonu */}
         <TouchableOpacity
+          testID="login-submit-button"
           style={styles.loginButton}
           onPress={handleLogin}
           disabled={loading}
@@ -123,7 +125,7 @@ export default function LoginScreen() {
         {/* Kayıt Ol Linki */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>Hesabın yok mu? </Text>
-          <TouchableOpacity onPress={() => router.push('/register')}>
+          <TouchableOpacity testID="login-register-link" onPress={() => router.push('/register')}>
             <Text style={styles.signupText}>Hemen Kayıt Ol</Text>
           </TouchableOpacity>
         </View>
