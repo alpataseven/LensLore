@@ -2,6 +2,7 @@
   "Language": "python",
   "Plugins": [
     "html-report",
-    "screenshot"
+    "screenshot",
+    "xml-report"
   ]
 }

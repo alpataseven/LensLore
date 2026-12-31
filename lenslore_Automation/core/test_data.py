@@ -1,9 +1,30 @@
 """test_data klasöründeki dosyaları okumak ve benzersiz veri üretmek için yardımcılar."""
 import json
+import os
+import re
 import uuid
 from functools import lru_cache
 
-from core.config import Config
+from core.config import Config  # import edilince .env dosyası yüklenir
+
+_PLACEHOLDER = re.compile(r"\{(\w+)\}")
+
+
+def resolve(value: str) -> str:
+    """Spec'teki {TEST_USERNAME} gibi yerleri ortam değişkeni / .env değeriyle doldurur.
+
+    "{TEST_USERNAME}"        -> "testuser1"
+    "kullanici: {TEST_USERNAME}" -> "kullanici: testuser1"
+    "yanlis_kullanici"       -> "yanlis_kullanici"  (süslü parantez yoksa aynen döner)
+    """
+    def replace(match: re.Match) -> str:
+        name = match.group(1)
+        env_value = os.getenv(name)
+        if not env_value:
+            raise RuntimeError(f"{name} tanımlı değil, lenslore_Automation/.env dosyasına ekle")
+        return env_value
+
+    return _PLACEHOLDER.sub(replace, value)
 
 
 @lru_cache

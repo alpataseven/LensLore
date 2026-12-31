@@ -29,6 +29,8 @@ class Config:
     APPIUM_SERVER_URL = _get("APPIUM_SERVER_URL", "http://127.0.0.1:4723")
     PLATFORM = _get("PLATFORM", "android").lower()
     ANDROID_DEVICE_NAME = _get("ANDROID_DEVICE_NAME", "Android")
+    # "adb devices" çıktısındaki ad (ör. 192.168.1.35:5555). Doluysa test kesin bu cihazda koşar.
+    ANDROID_UDID = _get("ANDROID_UDID")
     APP_PATH = _get("APP_PATH")
     APP_PACKAGE = _get("APP_PACKAGE", "com.lenslore.app")
     APP_ACTIVITY = _get("APP_ACTIVITY", ".MainActivity")

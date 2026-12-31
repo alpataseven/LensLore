@@ -1,12 +1,15 @@
 """Tüm sayfa nesnelerinin ortak davranışları: bekleme, tıklama, yazma, kaydırma.
 
 Locator'lar (By, değer) ikilisi olarak tutulur, ör:
-    (AppiumBy.ACCESSIBILITY_ID, "login-button")
+    by_test_id("login-button")  ->  testID ile (önerilen)
+    by_text("Giriş Yap")        ->  görünen yazı ile
 """
 from appium.webdriver.common.appiumby import AppiumBy
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+
+from core.config import Config
 
 Locator = tuple[str, str]
 
@@ -23,8 +26,16 @@ def by_text_contains(text: str) -> Locator:
 
 
 def by_test_id(test_id: str) -> Locator:
-    """React Native'deki testID değeri. Android'de resource-id, iOS'ta accessibility id olur."""
-    return (AppiumBy.ACCESSIBILITY_ID, test_id)
+    """React Native'deki testID değeri.
+
+    Android'de testID, paket öneki olmadan doğrudan resource-id'ye yazılır
+    (Inspector'da resource-id="login-button" görünür). AppiumBy.ID başına
+    "com.lenslore.app:id/" eklediği için eşleşmez, bu yüzden UiSelector kullanılır.
+    iOS'ta testID accessibility id olur.
+    """
+    if Config.PLATFORM == "ios":
+        return (AppiumBy.ACCESSIBILITY_ID, test_id)
+    return (AppiumBy.ANDROID_UIAUTOMATOR, f'new UiSelector().resourceId("{test_id}")')
 
 
 class BasePage:
@@ -83,13 +94,15 @@ class BasePage:
         )
 
     # --- sistem diyalogları (React Native Alert) ------------------------
-    # Kimlik "android:id/..." ya da "<paket>:id/..." olabildiği için ikisini de yakalar
+    # Kimliğin öneki cihaza göre "android:id/" ya da "<paket>:id/" olabiliyor.
+    # Başlık da Android sürümüne/üreticiye göre "alertTitle" ya da "alert_title"
+    # (ör. Galaxy S25, Android 17) olarak geliyor; regex ikisini de yakalar.
     @staticmethod
-    def _dialog(id_suffix: str) -> Locator:
-        return (AppiumBy.ANDROID_UIAUTOMATOR, f'new UiSelector().resourceIdMatches(".*:id/{id_suffix}")')
+    def _dialog(id_pattern: str) -> Locator:
+        return (AppiumBy.ANDROID_UIAUTOMATOR, f'new UiSelector().resourceIdMatches(".*:id/{id_pattern}")')
 
     def alert_title(self) -> str:
-        return self.text_of(self._dialog("alertTitle"))
+        return self.text_of(self._dialog("(alertTitle|alert_title)"))
 
     def alert_message(self) -> str:
         return self.text_of(self._dialog("message"))

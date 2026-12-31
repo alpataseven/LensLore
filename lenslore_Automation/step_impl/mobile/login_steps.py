@@ -1,48 +1,26 @@
-"""Mobil giriş ekranı adımları (Appium)."""
+"""Giriş ekranı ve oradan açılan ekranların kontrolleri.
+
+Alana yazma, butona tıklama, uyarı kontrolü gibi ortak adımlar common_steps.py içinde.
+"""
 from getgauge.python import step
 
-from core import context
-from core.config import Config
+from core.context import page
+from pages.home_page import HomePage
 from pages.login_page import LoginPage
-from pages.tabs_page import TabsPage
+from pages.register_page import RegisterPage
 
 
-@step("Giriş ekranı açık olmalı")
-def login_screen_should_be_open():
-    assert LoginPage(context.driver()).is_open(), "Giriş ekranı açılmadı"
+@step("Giriş ekranı açılır")
+def open_login_screen():
+    page(LoginPage).go_to_login_screen()
 
 
-@step("Test kullanıcısı ile mobil uygulamaya giriş yapılır")
-def login_with_test_user():
-    if not Config.TEST_USERNAME or not Config.TEST_PASSWORD:
-        raise RuntimeError("lenslore_Automation/.env içinde TEST_USERNAME ve TEST_PASSWORD tanımlı olmalı")
-    LoginPage(context.driver()).login(Config.TEST_USERNAME, Config.TEST_PASSWORD)
+@step("Ana sayfa açılmalı")
+def home_page_should_be_open():
+    assert page(HomePage).is_open(), "Giriş sonrası ana sayfa açılmadı"
 
 
-@step("Mobil uygulamaya <username> ve <password> bilgileriyle giriş yapılır")
-def login_with(username, password):
-    LoginPage(context.driver()).login(username, password)
+@step("Kayıt ekranı açılmalı")
+def register_page_should_be_open():
+    assert page(RegisterPage).is_open(), "Kayıt ekranı açılmadı"
 
-
-@step("Giriş butonuna boş alanlarla basılır")
-def tap_login_with_empty_fields():
-    page = LoginPage(context.driver())
-    page.tap(page.LOGIN_BUTTON)
-
-
-@step("Ana sayfa sekmeleri görünmeli")
-def tabs_should_be_visible():
-    assert TabsPage(context.driver()).is_open(), "Giriş sonrası sekme çubuğu görünmedi"
-
-
-@step("<title> başlıklı uyarı görünmeli")
-def alert_should_be_visible(title):
-    page = LoginPage(context.driver())
-    actual = page.alert_title()
-    assert actual == title, f"Beklenen uyarı başlığı '{title}', gelen '{actual}'"
-    page.close_alert()
-
-
-@step("<tab> sekmesine geçilir")
-def open_tab(tab):
-    TabsPage(context.driver()).open_tab(tab)
