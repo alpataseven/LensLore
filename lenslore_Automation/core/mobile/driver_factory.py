@@ -24,6 +24,9 @@ def _load_caps(platform: str) -> dict:
 def _android_options() -> UiAutomator2Options:
     caps = _load_caps("android")
     caps["appium:deviceName"] = Config.ANDROID_DEVICE_NAME
+    if Config.ANDROID_UDID:
+        # deviceName Android'de cihazı seçmez; birden fazla cihaz/bağlantı varsa seçimi udid yapar
+        caps["appium:udid"] = Config.ANDROID_UDID
 
     if Config.APP_PATH:
         app_path = Path(Config.APP_PATH)

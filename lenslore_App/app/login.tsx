@@ -24,7 +24,6 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    // Form kontrolü
     if (!email || !password) return Alert.alert("Hata", "Lütfen tüm alanları doldurun.");
     
     setLoading(true);
